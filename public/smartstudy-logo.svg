@@ -1,0 +1,31 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#89D5FF"/>
+      <stop offset="0.45" stop-color="#2E9BFF"/>
+      <stop offset="1" stop-color="#0E49C9"/>
+    </linearGradient>
+    <linearGradient id="hoodie" x1="171" y1="229" x2="364" y2="430" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#43B7FF"/>
+      <stop offset="1" stop-color="#1167E8"/>
+    </linearGradient>
+    <linearGradient id="bookA" x1="276" y1="332" x2="397" y2="411" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF6E0"/>
+      <stop offset="1" stop-color="#F0E0BE"/>
+    </linearGradient>
+  </defs>
+  <rect x="36" y="36" width="440" height="440" rx="128" fill="url(#bg)"/>
+  <circle cx="256" cy="180" r="78" fill="#F6C08B"/>
+  <path d="M176 165C183 118 218 96 257 96C298 96 330 122 336 163C322 145 306 133 284 127C259 120 228 122 176 165Z" fill="#50331F"/>
+  <path d="M165 247C172 210 207 185 250 185C297 185 337 211 347 247L374 381H138L165 247Z" fill="url(#hoodie)"/>
+  <rect x="194" y="145" width="59" height="42" rx="18" fill="#16181C"/>
+  <rect x="259" y="145" width="59" height="42" rx="18" fill="#16181C"/>
+  <rect x="246" y="159" width="20" height="8" rx="4" fill="#16181C"/>
+  <path d="M296 330L376 319C391 317 404 329 406 344L411 392C412 408 399 421 384 420L302 415L296 330Z" fill="#C9362A"/>
+  <path d="M286 345L372 336C385 334 396 344 398 357L403 396C404 408 395 418 383 418L297 413L286 345Z" fill="#12213C"/>
+  <path d="M279 314L368 304C381 302 392 311 394 324L399 358L288 367L279 314Z" fill="#F6F0DF"/>
+  <path d="M286 345L394 337" stroke="#D6C9A5" stroke-width="8" stroke-linecap="round"/>
+  <path d="M293 373L399 367" stroke="#D6C9A5" stroke-width="8" stroke-linecap="round"/>
+  <path d="M132 276C124 266 110 265 101 273C91 282 90 296 98 306L140 357L168 338L132 276Z" fill="#1A2130" opacity="0.92"/>
+  <path d="M196 381C213 355 240 342 279 342" stroke="#0C4EC5" stroke-width="14" stroke-linecap="round"/>
+</svg>
