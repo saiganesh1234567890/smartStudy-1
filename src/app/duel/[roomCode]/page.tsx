@@ -14,7 +14,9 @@ const settings = {
 
 export default function DuelRoomPage({ params }: { params: { roomCode: string } }) {
   const room = getDemoRoom(settings);
-  const question = room.questions[0] || room.questions.at(-1);
+  const questionIndex = room.currentQuestionIndex;
+  const question = room.questions[questionIndex] || room.questions.at(-1);
+  const isSpecialRound = room.specialRoundIndexes.includes(questionIndex);
 
   if (!question) {
     return null;
@@ -23,7 +25,7 @@ export default function DuelRoomPage({ params }: { params: { roomCode: string } 
   return (
     <main className="app-shell">
       <Navbar />
-      <section className="panel page-header reveal-card">
+      <section className="panel page-header reveal-card is-visible">
         <div>
           <p className="eyebrow">Room {params.roomCode.toUpperCase()}</p>
           <h1>SmartStudy duel room</h1>
@@ -32,17 +34,18 @@ export default function DuelRoomPage({ params }: { params: { roomCode: string } 
       </section>
       <DuelScoreboard
         players={room.players}
-        roundType="special"
-        questionNumber={4}
+        roundType={isSpecialRound ? "special" : "standard"}
+        questionNumber={questionIndex + 1}
         totalQuestions={settings.questionCount}
         timeRemaining={14}
         elapsedSeconds={16}
       />
       <QuestionCard
         question={question}
-        questionIndex={3}
+        questionIndex={questionIndex}
         totalQuestions={settings.questionCount}
         timePerQuestion={settings.timePerQuestion}
+        isSpecialRound={isSpecialRound}
       />
     </main>
   );

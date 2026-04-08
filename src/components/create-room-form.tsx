@@ -1,9 +1,10 @@
 "use client";
 
-import { Copy, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle2, Copy, Loader2, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { CustomSelect } from "@/components/custom-select";
 import { DifficultySlider } from "@/components/difficulty-slider";
 import { sectionSubsections, subsectionLabels } from "@/lib/constants";
 import { MatchSettingsInput, Section, Subsection } from "@/lib/types";
@@ -21,10 +22,17 @@ const defaultSettings: MatchSettingsInput = {
 export function CreateRoomForm() {
   const router = useRouter();
   const [settings, setSettings] = useState<MatchSettingsInput>(defaultSettings);
+  const [difficultyValue, setDifficultyValue] = useState(50);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastCreatedRoom, setLastCreatedRoom] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const subsectionOptions = useMemo(() => sectionSubsections[settings.section], [settings.section]);
+  const sectionOptions = [
+    { value: "math", label: "Math" },
+    { value: "reading", label: "Reading" }
+  ];
+  const focusOptions = subsectionOptions.map((item) => ({ value: item, label: subsectionLabels[item] }));
 
   const handleSectionChange = (section: Section) => {
     const nextSubsection = sectionSubsections[section][0] as Subsection;
@@ -50,7 +58,6 @@ export function CreateRoomForm() {
       }
 
       setLastCreatedRoom(payload.roomCode);
-      router.push(`/duel/${payload.roomCode}`);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Something went wrong while creating the room.");
     } finally {
@@ -60,31 +67,25 @@ export function CreateRoomForm() {
 
   return (
     <div className="two-column-layout">
-      <section className="panel form-panel reveal-card">
+      <section className="panel form-panel reveal-card is-visible">
         <p className="eyebrow">Create Game</p>
-        <h1>Build a clean, competitive study room</h1>
+        <h1>Build a clean SAT duel room</h1>
         <p className="muted-copy">
-          Choose the section, set the difficulty bar, and create a room that rewards accuracy and fast thinking.
+          Choose the round settings, tune the difficulty, and create a room code you can share right away.
         </p>
 
         <div className="settings-grid settings-grid--single-mobile">
           <label>
             <span>Section</span>
-            <select value={settings.section} onChange={(event) => handleSectionChange(event.target.value as Section)}>
-              <option value="math">Math</option>
-              <option value="reading">Reading</option>
-            </select>
+            <CustomSelect value={settings.section} options={sectionOptions} onChange={(value) => handleSectionChange(value as Section)} />
           </label>
           <label>
             <span>Focus Area</span>
-            <select
-              value={settings.subsection}
-              onChange={(event) => setSettings((current) => ({ ...current, subsection: event.target.value as Subsection }))}
-            >
-              {subsectionOptions.map((item) => (
-                <option key={item} value={item}>{subsectionLabels[item]}</option>
-              ))}
-            </select>
+            <CustomSelect
+              value={settings.subsection ?? focusOptions[0]?.value ?? ""}
+              options={focusOptions}
+              onChange={(value) => setSettings((current) => ({ ...current, subsection: value as Subsection }))}
+            />
           </label>
           <label>
             <span>Number of questions</span>
@@ -121,7 +122,9 @@ export function CreateRoomForm() {
 
         <DifficultySlider
           value={settings.difficulty}
+          continuousValue={difficultyValue}
           onChange={(difficulty) => setSettings((current) => ({ ...current, difficulty }))}
+          onContinuousChange={setDifficultyValue}
           eyebrow="Duel Difficulty"
           title="Set the score band for this room"
           description="Drag the bar to tune how demanding the room feels before anyone joins."
@@ -135,12 +138,20 @@ export function CreateRoomForm() {
         </button>
       </section>
 
-      <section className="panel room-card reveal-card">
+      <section className="panel room-card reveal-card is-visible">
         <p className="eyebrow">Room Preview</p>
         <h2>{lastCreatedRoom || "READY"}</h2>
         <p className="muted-copy">
-          The generated room code appears here and the app routes straight into the duel room once creation succeeds.
+          {lastCreatedRoom
+            ? "Share this code to let another player join your SAT duel."
+            : "Create the room and the 6-character join code will appear here."}
         </p>
+        {lastCreatedRoom ? (
+          <div className="room-code-display">
+            <span className="status-badge status-badge--live"><CheckCircle2 size={14} /> Room ready</span>
+            <p className="room-code-display__hint">Share this code to let another player join</p>
+          </div>
+        ) : null}
         <div className="formula-card">
           <p className="eyebrow">Scoring Snapshot</p>
           <p>Each question begins at {formatPoints(1000 / settings.questionCount)} points before speed and round multipliers.</p>
@@ -150,9 +161,32 @@ export function CreateRoomForm() {
           <p className="eyebrow">Room Feel</p>
           <p><Sparkles size={16} /> {settings.difficulty} difficulty with {settings.timePerQuestion}s per question keeps the pacing clear and competitive.</p>
         </div>
-        <button type="button" className="secondary-button" disabled={!lastCreatedRoom} onClick={() => lastCreatedRoom && navigator.clipboard.writeText(lastCreatedRoom)}>
-          <Copy size={16} /> Copy latest code
-        </button>
+        <div className="room-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={!lastCreatedRoom}
+            onClick={async () => {
+              if (!lastCreatedRoom) {
+                return;
+              }
+
+              await navigator.clipboard.writeText(lastCreatedRoom);
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1400);
+            }}
+          >
+            <Copy size={16} /> {copied ? "Copied" : "Copy code"}
+          </button>
+          <button
+            type="button"
+            className="primary-button"
+            disabled={!lastCreatedRoom}
+            onClick={() => lastCreatedRoom && router.push(`/duel/${lastCreatedRoom}`)}
+          >
+            Open Duel Room
+          </button>
+        </div>
       </section>
     </div>
   );

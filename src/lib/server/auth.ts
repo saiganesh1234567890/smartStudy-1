@@ -8,10 +8,16 @@ export function isGoogleAuthConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.NEXTAUTH_SECRET);
 }
 
+function isDatabaseConfigured() {
+  return Boolean(process.env.DATABASE_URL);
+}
+
+const databaseConfigured = isDatabaseConfigured();
+
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
+  adapter: databaseConfigured ? PrismaAdapter(prisma) : undefined,
   session: {
-    strategy: "database"
+    strategy: databaseConfigured ? "database" : "jwt"
   },
   providers: isGoogleAuthConfigured()
     ? [
@@ -22,26 +28,35 @@ export const authOptions: NextAuthOptions = {
       ]
     : [],
   callbacks: {
-    async session({ session, user }) {
+    async jwt({ token, user }) {
+      if (user?.id) {
+        token.id = user.id;
+      }
+
+      return token;
+    },
+    async session({ session, user, token }) {
       if (session.user) {
-        session.user.id = user.id;
+        session.user.id = user?.id ?? (typeof token.id === "string" ? token.id : undefined);
       }
 
       return session;
     }
   },
-  events: {
-    async createUser({ user }) {
-      await prisma.userTotalPoints.upsert({
-        where: { userId: user.id },
-        update: {},
-        create: {
-          userId: user.id,
-          totalPoints: 0
+  events: databaseConfigured
+    ? {
+        async createUser({ user }) {
+          await prisma.userTotalPoints.upsert({
+            where: { userId: user.id },
+            update: {},
+            create: {
+              userId: user.id,
+              totalPoints: 0
+            }
+          });
         }
-      });
-    }
-  },
+      }
+    : {},
   pages: {
     signIn: "/settings"
   }

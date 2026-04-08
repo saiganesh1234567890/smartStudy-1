@@ -9,9 +9,9 @@ export const metadata: Metadata = {
   title: "SmartStudy",
   description: "SmartStudy helps students practice SAT-, ACT-, and AP-style questions solo or in competitive duels.",
   icons: {
-    icon: "/smartstudy-logo.svg",
-    shortcut: "/smartstudy-logo.svg",
-    apple: "/smartstudy-logo.svg"
+    icon: "/smartstudy-logo.png",
+    shortcut: "/smartstudy-logo.png",
+    apple: "/smartstudy-logo.png"
   }
 };
 

@@ -15,12 +15,12 @@ function makeNotes(input: string) {
   };
 }
 
-function makeFlashcards(input: string) {
+function makeFlashcards(input: string, count: number) {
   return input
     .split(/[.!?]\s+/)
     .map((item) => item.trim())
     .filter(Boolean)
-    .slice(0, 6)
+    .slice(0, count)
     .map((item, index) => ({
       id: `${index}-${item}`,
       front: `Key idea ${index + 1}`,
@@ -58,10 +58,11 @@ export function NotesWorkbench({ mode }: { mode: "notes" | "flashcards" | "video
   );
   const [submittedInput, setSubmittedInput] = useState(input);
   const [flipped, setFlipped] = useState<string | null>(null);
+  const [flashcardCount, setFlashcardCount] = useState(6);
   const [questions, setQuestions] = useState<QuestionRecord[]>(() => buildNoteQuestions());
 
   const notes = useMemo(() => makeNotes(submittedInput), [submittedInput]);
-  const flashcards = useMemo(() => makeFlashcards(submittedInput), [submittedInput]);
+  const flashcards = useMemo(() => makeFlashcards(submittedInput, flashcardCount), [flashcardCount, submittedInput]);
   const videoNotes = useMemo(() => makeVideoNotes(submittedInput), [submittedInput]);
 
   if (mode === "practice") {
@@ -106,6 +107,18 @@ export function NotesWorkbench({ mode }: { mode: "notes" | "flashcards" | "video
         ) : (
           <textarea className="study-textarea" value={input} onChange={(event) => setInput(event.target.value)} />
         )}
+        {mode === "flashcards" ? (
+          <label>
+            <span>Number of flashcards</span>
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={flashcardCount}
+              onChange={(event) => setFlashcardCount(Math.min(Math.max(Number(event.target.value) || 1, 1), 20))}
+            />
+          </label>
+        ) : null}
         <button type="button" className="primary-button" onClick={() => setSubmittedInput(input)}>
           {mode === "notes" ? <NotebookPen size={16} /> : mode === "flashcards" ? <Layers3 size={16} /> : <PlayCircle size={16} />}
           {mode === "notes" ? "Generate Notes" : mode === "flashcards" ? "Generate Flashcards" : "Generate Video Notes"}

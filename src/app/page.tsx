@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { HomeClient } from "@/app/home-client";
@@ -12,7 +13,8 @@ export default function LandingPage() {
         <div className="hero__copy hero__copy--centered">
           <p className="eyebrow">SmartStudy</p>
           <h1 className="hero-title hero-title--centered">
-            Practice, compete, and generate intelligent notes across <RotatingHeroWord />
+            <span className="hero-title__line">Practice, compete, and generate</span>
+            <span className="hero-title__line">intelligent notes across <RotatingHeroWord /></span>
           </h1>
           <p className="hero-copy hero-copy--centered">
             SmartStudy brings testing, duels, notes, flashcards, video summaries, and note-based practice into one blue, polished study platform built for students
@@ -24,12 +26,21 @@ export default function LandingPage() {
         </div>
 
         <div className="hero-info-stack">
-          <div className="hero-visual panel panel--nested hero-visual--centered">
-            <div className="hero-orb" />
-            <div className="hero-visual__card">
-              <span className="status-badge">All-in-one study flow</span>
-              <h3>One polished workspace for testing, notes, flashcards, and competitive review.</h3>
-              <p className="muted-copy">Move between AI study tools without breaking focus, whether you are preparing for SAT, ACT, AP, or building your own custom practice routine.</p>
+          <div className="hero-visual hero-visual--centered">
+            <div className="hero-mascot-stage">
+              <div className="hero-mascot-copy">
+                <span className="status-badge">All-in-one study flow</span>
+                <h3>One workspace for testing, notes, flashcards, and stronger study proficiency.</h3>
+                <p className="muted-copy">Move through study sessions with less friction and more focus, with a cleaner workflow built to help your performance grow over time.</p>
+              </div>
+              <div className="hero-mascot hero-mascot--study">
+                <div className="mascot-scene mascot-scene--computer">
+                  <div className="mascot-prop mascot-prop--laptop" />
+                  <div className="mascot-prop mascot-prop--book-stack" />
+                  <div className="mascot-prop mascot-prop--glasses" />
+                  <Image src="/smartstudy-logo.png" alt="SmartStudy owl mascot" width={280} height={280} priority />
+                </div>
+              </div>
             </div>
           </div>
         </div>

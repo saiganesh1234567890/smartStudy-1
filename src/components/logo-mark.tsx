@@ -9,7 +9,7 @@ export function LogoMark({ compact = false }: LogoMarkProps) {
   return (
     <Link href="/" className={compact ? "brand brand--compact" : "brand"} aria-label="SmartStudy home">
       <span className="brand__logo-shell">
-        <Image src="/smartstudy-logo.svg" alt="SmartStudy logo" width={44} height={44} priority />
+        <Image src="/smartstudy-logo.png" alt="SmartStudy logo" width={44} height={44} priority />
       </span>
       <span className="brand__copy">
         <strong>SmartStudy</strong>

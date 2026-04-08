@@ -13,13 +13,29 @@ export function getDemoPracticeQuestions(input: MatchSettingsInput): QuestionRec
 
 export function getDemoRoom(settings: MatchSettingsInput) {
   const questions = getPracticeQuestionSet(settings);
+  const specialRoundIndexes = (() => {
+    if (!settings.specialRoundsEnabled) {
+      return [];
+    }
+
+    const count = Math.max(1, Math.round(settings.questionCount * 0.25));
+    const indexes = new Set<number>();
+
+    while (indexes.size < Math.min(count, settings.questionCount)) {
+      indexes.add(Math.floor(Math.random() * settings.questionCount));
+    }
+
+    return Array.from(indexes).sort((a, b) => a - b);
+  })();
+  const currentQuestionIndex = Math.min(3, Math.max(questions.length - 1, 0));
+  const currentQuestionIsSpecial = specialRoundIndexes.includes(currentQuestionIndex);
   const playerAQuestionScore = calculateQuestionScore({
     totalQuestions: settings.questionCount,
     timePerQuestion: settings.timePerQuestion,
     elapsedSeconds: Math.max(Math.floor(settings.timePerQuestion * 0.33), 1),
     isCorrect: true,
     difficulty: settings.difficulty,
-    isSpecialRound: settings.specialRoundsEnabled
+    isSpecialRound: currentQuestionIsSpecial
   });
   const playerBQuestionScore = calculateQuestionScore({
     totalQuestions: settings.questionCount,
@@ -49,6 +65,8 @@ export function getDemoRoom(settings: MatchSettingsInput) {
     roomCode: generateRoomCode(),
     settings,
     questions,
-    players
+    players,
+    currentQuestionIndex,
+    specialRoundIndexes
   };
 }
