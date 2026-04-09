@@ -452,7 +452,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
                 totalQuestions={room.questions.length}
                 timePerQuestion={room.settings.timePerQuestion}
                 isSpecialRound={isSpecialRound}
-                showProjectedScore
+                showProjectedScore={false}
                 elapsedSeconds={currentSubmission?.elapsedSeconds ?? elapsedSeconds}
                 timerRunning={room.roundPhase === "question"}
                 showTimerControls={false}

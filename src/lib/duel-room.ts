@@ -26,6 +26,7 @@ export interface DuelRoomPlayer {
   id: string;
   name: string;
   totalPoints: number;
+  userId?: string | null;
   avatarUrl?: string | null;
   role: "host" | "guest";
 }
@@ -54,6 +55,7 @@ export interface DuelRoomState {
   playerScores: Record<string, number>;
   roundSubmissions: Record<string, DuelRoundSubmission>;
   readyPlayerIds: string[];
+  resultsApplied?: boolean;
   startedAt?: number;
 }
 

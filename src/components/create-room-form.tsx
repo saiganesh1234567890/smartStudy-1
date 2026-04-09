@@ -67,6 +67,7 @@ export function CreateRoomForm() {
         body: JSON.stringify({
           ...settings,
           hostName: session?.user?.name?.split(" ")[0] || "Host",
+          hostUserId: session?.user?.id || null,
           hostAvatarUrl: session?.user?.image || null
         })
       });

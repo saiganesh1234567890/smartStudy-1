@@ -23,6 +23,7 @@ export function JoinRoomForm() {
         body: JSON.stringify({
           roomCode: roomCode.toUpperCase(),
           guestName: session?.user?.name?.split(" ")[0] || "Guest",
+          guestUserId: session?.user?.id || null,
           guestAvatarUrl: session?.user?.image || null
         })
       });

@@ -13,6 +13,7 @@ const createSchema = z.object({
   timePerQuestion: z.number().int().min(15).max(90),
   specialRoundsEnabled: z.boolean(),
   hostName: z.string().min(1).default("Host"),
+  hostUserId: z.string().nullable().optional(),
   hostAvatarUrl: z.string().nullable().optional()
 });
 
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
   const host: DuelRoomPlayer = {
     id: "host-player",
     name: parsed.data.hostName,
+    userId: parsed.data.hostUserId ?? null,
     avatarUrl: parsed.data.hostAvatarUrl ?? null,
     totalPoints: 0,
     role: "host"

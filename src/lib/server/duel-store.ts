@@ -6,6 +6,8 @@ import { sectionSubsections } from "@/lib/constants";
 import { computeLiveScore, DuelRoundSubmission } from "@/lib/duel-room";
 import { mockQuestions } from "@/lib/mock-data/questions";
 import { DuelRoomPlayer, DuelRoomSettings, DuelRoomState } from "@/lib/duel-room";
+import { addToUserTotalPoints } from "@/lib/server/user-points";
+import { getStoredUserPoints } from "@/lib/server/user-points-store";
 import { AnswerChoice, DifficultyBand, QuestionRecord, Section, Subsection } from "@/lib/types";
 
 const STORE_DIR = path.join(process.cwd(), ".smartstudy-store");
@@ -121,6 +123,14 @@ async function buildQuestions(settings: DuelRoomSettings): Promise<QuestionRecor
   return [...orderedQuestions, ...sampleQuestions(settings)].slice(0, settings.questionCount);
 }
 
+async function readPlayerTotalPoints(player: DuelRoomPlayer) {
+  if (!player.userId) {
+    return player.totalPoints ?? 0;
+  }
+
+  return getStoredUserPoints(player.userId);
+}
+
 function buildSpecialRounds(questionCount: number, enabled: boolean) {
   if (!enabled) {
     return [];
@@ -163,18 +173,20 @@ async function writeRooms(rooms: Record<string, DuelRoomState>) {
 
 export async function createServerRoom(roomCode: string, settings: DuelRoomSettings, host: DuelRoomPlayer) {
   const normalizedCode = roomCode.toUpperCase();
+  const hostTotalPoints = await readPlayerTotalPoints(host);
   const room: DuelRoomState = {
     roomCode: normalizedCode,
     status: "lobby",
     settings,
-    players: [host],
+    players: [{ ...host, totalPoints: hostTotalPoints }],
     questions: await buildQuestions(settings),
     specialRoundIndexes: buildSpecialRounds(settings.questionCount, settings.specialRoundsEnabled),
     currentQuestionIndex: 0,
     roundPhase: "lobby",
     playerScores: { [host.id]: 0 },
     roundSubmissions: {},
-    readyPlayerIds: []
+    readyPlayerIds: [],
+    resultsApplied: false
   };
 
   const rooms = await readRooms();
@@ -281,6 +293,36 @@ function normalizeRoom(room: DuelRoomState) {
   return nextRoom;
 }
 
+async function applyFinishedRoomTotals(room: DuelRoomState) {
+  if (room.resultsApplied) {
+    return room;
+  }
+
+  const updatedPlayers = await Promise.all(
+    room.players.map(async (player) => {
+      const earned = room.playerScores[player.id] ?? 0;
+      if (!player.userId) {
+        return {
+          ...player,
+          totalPoints: (player.totalPoints ?? 0) + earned
+        };
+      }
+
+      const nextTotal = await addToUserTotalPoints(player.userId, earned);
+      return {
+        ...player,
+        totalPoints: nextTotal
+      };
+    })
+  );
+
+  return {
+    ...room,
+    players: updatedPlayers,
+    resultsApplied: true
+  };
+}
+
 export async function getServerRoom(roomCode: string) {
   const rooms = await readRooms();
   const normalizedCode = roomCode.toUpperCase();
@@ -290,11 +332,16 @@ export async function getServerRoom(roomCode: string) {
   }
 
   const normalizedRoom = normalizeRoom(room);
-  if (JSON.stringify(normalizedRoom) !== JSON.stringify(room)) {
-    rooms[normalizedCode] = normalizedRoom;
+  const finalizedRoom =
+    normalizedRoom.status === "finished" && !normalizedRoom.resultsApplied
+      ? await applyFinishedRoomTotals(normalizedRoom)
+      : normalizedRoom;
+
+  if (JSON.stringify(finalizedRoom) !== JSON.stringify(room)) {
+    rooms[normalizedCode] = finalizedRoom;
     await writeRooms(rooms);
   }
-  return normalizedRoom;
+  return finalizedRoom;
 }
 
 export async function joinServerRoom(roomCode: string, guest: DuelRoomPlayer) {
@@ -306,10 +353,11 @@ export async function joinServerRoom(roomCode: string, guest: DuelRoomPlayer) {
     return null;
   }
 
+  const guestTotalPoints = await readPlayerTotalPoints(guest);
   const existingGuest = room.players.find((player) => player.role === "guest");
   const nextRoom: DuelRoomState = {
     ...room,
-    players: existingGuest ? room.players : [...room.players, guest],
+    players: existingGuest ? room.players : [...room.players, { ...guest, totalPoints: guestTotalPoints }],
     playerScores: existingGuest ? room.playerScores : { ...room.playerScores, [guest.id]: 0 }
   };
 
@@ -429,6 +477,10 @@ export async function markServerReadyForNext(roomCode: string, playerId: string)
     if (room.currentQuestionIndex >= room.questions.length - 1) {
       room.status = "finished";
       room.roundPhase = "finished";
+      const finalizedRoom = await applyFinishedRoomTotals(room);
+      rooms[normalizedCode] = finalizedRoom;
+      await writeRooms(rooms);
+      return finalizedRoom;
     } else {
       room.roundPhase = "transition";
       room.transitionEndsAt = Date.now() + 5000;
