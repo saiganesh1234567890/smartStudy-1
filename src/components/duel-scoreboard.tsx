@@ -10,6 +10,7 @@ interface DuelScoreboardProps {
   totalQuestions: number;
   timeRemaining: number;
   elapsedSeconds: number;
+  timerProgress?: number;
 }
 
 export function DuelScoreboard({
@@ -18,7 +19,8 @@ export function DuelScoreboard({
   questionNumber,
   totalQuestions,
   timeRemaining,
-  elapsedSeconds
+  elapsedSeconds,
+  timerProgress = 1
 }: DuelScoreboardProps) {
   return (
     <section className="panel duel-board">
@@ -43,13 +45,16 @@ export function DuelScoreboard({
             </div>
             <div>
               <p className="stat-number">{formatPoints(player.liveScore)}</p>
-              <p className="muted-copy">Live duel score</p>
+              <p className="muted-copy">Total duel points</p>
             </div>
             <div className="duel-player-card__footer">
               <span><Trophy size={14} /> Total Points {formatPoints(player.totalPoints)}</span>
             </div>
           </article>
         ))}
+      </div>
+      <div className="duel-timer-track" aria-hidden="true">
+        <span className="duel-timer-track__fill" style={{ transform: `scaleX(${Math.max(Math.min(timerProgress, 1), 0)})` }} />
       </div>
     </section>
   );

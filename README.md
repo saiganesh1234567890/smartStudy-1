@@ -12,7 +12,7 @@ SmartStudy is a Next.js + TypeScript web app for practicing SAT-style questions 
 - Saved questions page for later review
 - Settings page with dark/light appearance and Google sign-in
 - Prisma schema covering users, question bank, saved questions, practice sessions, duel rooms, rounds, results, and match settings
-- AI-powered SAT-style question generation pipeline with difficulty estimation and validation before use
+- AI-powered SAT-style question generation pipeline with Gemini-first math generation, difficulty estimation, validation, and optional fullscreen diagrams
 
 ## Tech Stack
 
@@ -85,10 +85,11 @@ This means a faster correct answer earns more points than a slower correct answe
 
 Question generation lives in [src/lib/ai/generation.ts](/Users/saiyoganand/Documents/Playground/src/lib/ai/generation.ts).
 
-- `generateWithOpenAI()` is where future live generation plugs into an LLM.
-- `validateGeneratedQuestion()` checks shape, uniqueness, correctness structure, and difficulty alignment.
-- `estimateDifficulty()` compares requested and estimated difficulty.
-- If validation fails, the generator retries and then falls back to original in-repo mock questions.
+- `generateSatQuestionBatch()` is the live batch generator for SAT math sessions.
+- Gemini is the first live provider when `GEMINI_API_KEY` is present.
+- `validateGeneratedQuestion()` checks shape, uniqueness, correctness structure, diagram safety, and difficulty alignment.
+- `estimateDifficulty()` compares requested and estimated difficulty so score-band mismatches can be rejected.
+- If live generation fails, the generator retries and then falls back to original in-repo mock questions.
 
 ## Data Plug-In Points
 

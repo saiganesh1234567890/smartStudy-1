@@ -1,17 +1,57 @@
 import { DifficultyBand, GeneratedQuestionPayload } from "@/lib/types";
 
 function estimateMathDifficulty(question: GeneratedQuestionPayload): DifficultyBand {
-  const text = question.questionText.toLowerCase();
+  const text = `${question.questionText} ${question.explanation}`.toLowerCase();
   const tags = question.tags.join(" ").toLowerCase();
   let score = 0;
 
-  if (text.includes("if") || text.includes("what is the value") || text.includes("system")) score += 1;
-  if (text.includes("percent") || text.includes("ratio") || text.includes("function")) score += 1;
-  if (text.includes("quadratic") || tags.includes("quadratic") || tags.includes("trigonometry")) score += 1;
-  if (text.split(" ").length > 20) score += 1;
+  const stepSignals = [
+    "if",
+    "which of the following",
+    "system",
+    "equivalent",
+    "rewrite",
+    "determine",
+    "for what value",
+    "for which value",
+    "what is the value"
+  ];
+
+  const mediumConceptSignals = [
+    "function",
+    "percent",
+    "ratio",
+    "probability",
+    "quadratic",
+    "exponential",
+    "word problem",
+    "data analysis",
+    "scatterplot"
+  ];
+
+  const hardConceptSignals = [
+    "parameter",
+    "nonlinear",
+    "composition",
+    "rational",
+    "radical",
+    "circle",
+    "triangle",
+    "trigonometry",
+    "angle",
+    "proof",
+    "infinitely many solutions"
+  ];
+
+  if (stepSignals.some((signal) => text.includes(signal))) score += 1;
+  if (mediumConceptSignals.some((signal) => text.includes(signal) || tags.includes(signal))) score += 1;
+  if (hardConceptSignals.some((signal) => text.includes(signal) || tags.includes(signal))) score += 2;
+  if (question.questionText.split(/\s+/).length > 26) score += 1;
+  if (question.diagram) score += 1;
+  if (/constant|parameter|expression|equation.*equation|value of [a-z] in terms of/i.test(question.questionText)) score += 1;
 
   if (score <= 1) return "easy";
-  if (score === 2) return "medium";
+  if (score <= 3) return "medium";
   return "hard";
 }
 

@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { GoogleSigninPrompt } from "@/components/google-signin-prompt";
+import { syncFaviconFromStorage } from "@/lib/favicon";
 import { AppTheme, isAppTheme, THEME_STORAGE_KEY } from "@/lib/theme";
 
 interface ThemeContextValue {
@@ -40,6 +41,10 @@ export function Providers({ children }: { children: ReactNode }) {
     }
 
     document.documentElement.dataset.theme = "dark";
+  }, []);
+
+  useEffect(() => {
+    syncFaviconFromStorage();
   }, []);
 
   const setTheme = (nextTheme: AppTheme) => {

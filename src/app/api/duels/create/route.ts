@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { DuelRoomPlayer, DuelRoomSettings } from "@/lib/duel-room";
 import { generateRoomCode } from "@/lib/room-code";
+import { createServerRoom } from "@/lib/server/duel-store";
 
 const createSchema = z.object({
-  section: z.enum(["math", "reading"]),
+  section: z.enum(["math", "reading", "mixed"]),
   subsection: z.string().optional(),
-  difficulty: z.enum(["easy", "medium", "hard"]),
+  difficulty: z.enum(["easy", "medium", "hard", "mixed"]),
   questionCount: z.number().int().min(5).max(25),
   timePerQuestion: z.number().int().min(15).max(90),
-  specialRoundsEnabled: z.boolean()
+  specialRoundsEnabled: z.boolean(),
+  hostName: z.string().min(1).default("Host"),
+  hostAvatarUrl: z.string().nullable().optional()
 });
 
 export async function POST(request: Request) {
@@ -21,7 +25,22 @@ export async function POST(request: Request) {
   }
 
   const roomCode = generateRoomCode();
+  const settings: DuelRoomSettings = {
+    section: parsed.data.section,
+    subsection: parsed.data.subsection,
+    difficulty: parsed.data.difficulty,
+    questionCount: parsed.data.questionCount,
+    timePerQuestion: parsed.data.timePerQuestion,
+    specialRoundsEnabled: parsed.data.specialRoundsEnabled
+  };
+  const host: DuelRoomPlayer = {
+    id: "host-player",
+    name: parsed.data.hostName,
+    avatarUrl: parsed.data.hostAvatarUrl ?? null,
+    totalPoints: 0,
+    role: "host"
+  };
 
-  // Future production path: persist room + settings + generated questions with Prisma here.
-  return NextResponse.json({ roomCode, settings: parsed.data });
+  const room = await createServerRoom(roomCode, settings, host);
+  return NextResponse.json({ roomCode, room });
 }

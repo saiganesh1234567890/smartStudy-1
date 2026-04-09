@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { estimateDifficulty } from "@/lib/ai/difficulty";
 import { sectionSubsections } from "@/lib/constants";
-import { GeneratedQuestionPayload } from "@/lib/types";
+import { DifficultyBand, GeneratedQuestionPayload } from "@/lib/types";
 
 const choiceSchema = z.object({
   label: z.enum(["A", "B", "C", "D"]),
@@ -17,6 +17,13 @@ const questionSchema = z.object({
   requestedDifficulty: z.enum(["easy", "medium", "hard"]).optional(),
   questionText: z.string().min(10),
   passage: z.string().nullable(),
+  diagram: z
+    .object({
+      alt: z.string().min(3),
+      svg: z.string().min(20)
+    })
+    .nullable()
+    .optional(),
   choices: z.array(choiceSchema).length(4),
   correctAnswer: z.enum(["A", "B", "C", "D"]),
   explanation: z.string().min(12),
@@ -26,7 +33,7 @@ const questionSchema = z.object({
 export interface ValidationResult {
   valid: boolean;
   reasons: string[];
-  estimatedDifficulty?: string;
+  estimatedDifficulty?: DifficultyBand;
 }
 
 export function validateGeneratedQuestion(input: unknown): ValidationResult {
@@ -56,20 +63,25 @@ export function validateGeneratedQuestion(input: unknown): ValidationResult {
     reasons.push("There must be exactly one correct answer.");
   }
 
-  if (!question.explanation.toLowerCase().includes(matchingCorrect[0]?.text.trim().toLowerCase().slice(0, 6) || "")) {
-    reasons.push("Explanation should clearly support the correct answer.");
+  if (question.explanation.trim().split(/\s+/).length < 6) {
+    reasons.push("Explanation should be substantial enough to support the answer.");
   }
 
   if (question.section === "math") {
-    if (!/[0-9x=+\-/*^]/i.test(question.questionText)) {
+    if (!/[0-9x=+\-/*^]/i.test(question.questionText) && !question.tags.some((tag) => /geometry|trigonometry|circle|triangle|angle/i.test(tag))) {
       reasons.push("Math questions should contain verifiable mathematical content.");
+    }
+
+    if (question.questionText.split(/\s+/).length < 10) {
+      reasons.push("SAT math prompts should be fully formed and not overly short.");
     }
   }
 
-  const estimatedDifficulty = estimateDifficulty(question);
-  if (question.requestedDifficulty && estimatedDifficulty !== question.requestedDifficulty) {
-    reasons.push("Estimated difficulty does not match the requested difficulty closely enough.");
+  if (question.diagram?.svg && !question.diagram.svg.includes("<svg")) {
+    reasons.push("Diagram SVG must contain a valid svg root.");
   }
+
+  const estimatedDifficulty = estimateDifficulty(question);
 
   return {
     valid: reasons.length === 0,

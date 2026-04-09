@@ -12,6 +12,9 @@ export default function LandingPage() {
       <section className="hero panel hero--home reveal-card is-visible">
         <div className="hero__copy hero__copy--centered">
           <p className="eyebrow">SmartStudy</p>
+          <div className="hero-slogan-wrap">
+            <p className="hero-slogan">Your <span className="glitch-word" data-text="AI">AI</span> edge for every test.</p>
+          </div>
           <h1 className="hero-title hero-title--centered">
             <span className="hero-title__line">Practice, compete, and generate</span>
             <span className="hero-title__line">intelligent notes across <RotatingHeroWord /></span>

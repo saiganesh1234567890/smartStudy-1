@@ -1,16 +1,17 @@
 "use client";
 
 import { CheckCircle2, Copy, Loader2, Sparkles } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { CustomSelect } from "@/components/custom-select";
 import { DifficultySlider } from "@/components/difficulty-slider";
 import { sectionSubsections, subsectionLabels } from "@/lib/constants";
-import { MatchSettingsInput, Section, Subsection } from "@/lib/types";
+import { DuelDifficultyMode, DuelRoomSettings, DuelSectionMode } from "@/lib/duel-room";
 import { formatPoints } from "@/lib/utils";
 
-const defaultSettings: MatchSettingsInput = {
+const defaultSettings: DuelRoomSettings = {
   section: "math",
   subsection: "algebra",
   difficulty: "medium",
@@ -21,21 +22,35 @@ const defaultSettings: MatchSettingsInput = {
 
 export function CreateRoomForm() {
   const router = useRouter();
-  const [settings, setSettings] = useState<MatchSettingsInput>(defaultSettings);
+  const { data: session } = useSession();
+  const [settings, setSettings] = useState<DuelRoomSettings>(defaultSettings);
   const [difficultyValue, setDifficultyValue] = useState(50);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastCreatedRoom, setLastCreatedRoom] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const subsectionOptions = useMemo(() => sectionSubsections[settings.section], [settings.section]);
+  const subsectionOptions = useMemo(
+    () => (settings.section === "mixed" ? [] : sectionSubsections[settings.section]),
+    [settings.section]
+  );
   const sectionOptions = [
     { value: "math", label: "Math" },
-    { value: "reading", label: "Reading" }
+    { value: "reading", label: "Reading" },
+    { value: "mixed", label: "Math + Reading" }
   ];
-  const focusOptions = subsectionOptions.map((item) => ({ value: item, label: subsectionLabels[item] }));
+  const difficultyOptions = [
+    { value: "easy", label: "Easy" },
+    { value: "medium", label: "Medium" },
+    { value: "hard", label: "Hard" },
+    { value: "mixed", label: "Mixed score band" }
+  ];
+  const focusOptions = [
+    { value: "all", label: settings.section === "mixed" ? "Mixed topics" : "All topics" },
+    ...subsectionOptions.map((item) => ({ value: item, label: subsectionLabels[item] }))
+  ];
 
-  const handleSectionChange = (section: Section) => {
-    const nextSubsection = sectionSubsections[section][0] as Subsection;
+  const handleSectionChange = (section: DuelSectionMode) => {
+    const nextSubsection = section === "mixed" ? "mixed" : sectionSubsections[section][0];
     setSettings((current) => ({ ...current, section, subsection: nextSubsection }));
   };
 
@@ -49,7 +64,11 @@ export function CreateRoomForm() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(settings)
+        body: JSON.stringify({
+          ...settings,
+          hostName: session?.user?.name?.split(" ")[0] || "Host",
+          hostAvatarUrl: session?.user?.image || null
+        })
       });
 
       const payload = await response.json();
@@ -58,6 +77,7 @@ export function CreateRoomForm() {
       }
 
       setLastCreatedRoom(payload.roomCode);
+      router.push(`/duel/${payload.roomCode}?role=host&view=lobby`);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Something went wrong while creating the room.");
     } finally {
@@ -77,14 +97,14 @@ export function CreateRoomForm() {
         <div className="settings-grid settings-grid--single-mobile">
           <label>
             <span>Section</span>
-            <CustomSelect value={settings.section} options={sectionOptions} onChange={(value) => handleSectionChange(value as Section)} />
+            <CustomSelect value={settings.section} options={sectionOptions} onChange={(value) => handleSectionChange(value as DuelSectionMode)} />
           </label>
           <label>
             <span>Focus Area</span>
             <CustomSelect
-              value={settings.subsection ?? focusOptions[0]?.value ?? ""}
+              value={settings.subsection ?? focusOptions[0]?.value ?? "all"}
               options={focusOptions}
-              onChange={(value) => setSettings((current) => ({ ...current, subsection: value as Subsection }))}
+              onChange={(value) => setSettings((current) => ({ ...current, subsection: value }))}
             />
           </label>
           <label>
@@ -121,7 +141,7 @@ export function CreateRoomForm() {
         </div>
 
         <DifficultySlider
-          value={settings.difficulty}
+          value={settings.difficulty === "mixed" ? "medium" : settings.difficulty}
           continuousValue={difficultyValue}
           onChange={(difficulty) => setSettings((current) => ({ ...current, difficulty }))}
           onContinuousChange={setDifficultyValue}
@@ -129,6 +149,10 @@ export function CreateRoomForm() {
           title="Set the score band for this room"
           description="Drag the bar to tune how demanding the room feels before anyone joins."
         />
+        <label>
+          <span>Score band mode</span>
+          <CustomSelect value={settings.difficulty} options={difficultyOptions} onChange={(value) => setSettings((current) => ({ ...current, difficulty: value as DuelDifficultyMode }))} />
+        </label>
 
         {error ? <p className="inline-error">{error}</p> : null}
 
@@ -155,7 +179,7 @@ export function CreateRoomForm() {
         <div className="formula-card">
           <p className="eyebrow">Scoring Snapshot</p>
           <p>Each question begins at {formatPoints(1000 / settings.questionCount)} points before speed and round multipliers.</p>
-          <p>{settings.specialRoundsEnabled ? "Special rounds are enabled at 1.5x." : "Special rounds are currently turned off."}</p>
+          <p>{settings.specialRoundsEnabled ? "Special rounds can randomly appear with a 1.5x multiplier." : "Special rounds are currently turned off."}</p>
         </div>
         <div className="formula-card">
           <p className="eyebrow">Room Feel</p>

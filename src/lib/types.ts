@@ -23,6 +23,11 @@ export interface AnswerChoice {
   text: string;
 }
 
+export interface QuestionDiagram {
+  alt: string;
+  svg: string;
+}
+
 export interface QuestionRecord {
   id: string;
   section: Section;
@@ -30,6 +35,7 @@ export interface QuestionRecord {
   requestedDifficulty?: DifficultyBand;
   difficulty: DifficultyBand;
   passage: string | null;
+  diagram?: QuestionDiagram | null;
   questionText: string;
   choices: AnswerChoice[];
   correctAnswer: AnswerChoice["label"];
@@ -81,8 +87,69 @@ export interface GeneratedQuestionPayload {
   requestedDifficulty?: DifficultyBand;
   questionText: string;
   passage: string | null;
+  diagram?: QuestionDiagram | null;
   choices: AnswerChoice[];
   correctAnswer: AnswerChoice["label"];
   explanation: string;
   tags: string[];
+}
+
+export interface PracticeSessionAnswer {
+  questionId: string;
+  selectedChoice: string;
+  isCorrect: boolean;
+  elapsedSeconds: number;
+  subsection: string;
+  tags: string[];
+  section: Section;
+}
+
+export interface PracticeSessionSummary {
+  totalQuestions: number;
+  wrongCount: number;
+  answers: PracticeSessionAnswer[];
+  improvementAreas: string[];
+}
+
+export interface DiagnosticInsight {
+  section: Section;
+  subsection: Subsection;
+  correct: number;
+  total: number;
+  accuracy: number;
+}
+
+export interface DiagnosticSummary {
+  totalQuestions: number;
+  mathCorrect: number;
+  readingCorrect: number;
+  overallCorrect: number;
+  wrongCount: number;
+  totalElapsedSeconds: number;
+  insights: DiagnosticInsight[];
+  answers: PracticeSessionAnswer[];
+}
+
+export interface StudyPlanTask {
+  title: string;
+  durationMinutes: number;
+  section: Section | "mixed";
+  focus: string;
+  description: string;
+}
+
+export interface StudyPlanDay {
+  date: string;
+  theme: string;
+  rationale: string;
+  tasks: StudyPlanTask[];
+}
+
+export interface StudyPlan {
+  generatedAt: string;
+  satDate: string;
+  targetScore: number;
+  currentScore: number;
+  summary: string;
+  days: StudyPlanDay[];
 }

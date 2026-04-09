@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="spinner" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9dd8ff" />
+      <stop offset="100%" stop-color="#2d7cff" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="#081a33" />
+  <g transform="translate(32 32)">
+    <circle r="16" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" />
+    <path d="M 0 -16 A 16 16 0 0 1 13.9 -8" fill="none" stroke="url(#spinner)" stroke-linecap="round" stroke-width="6">
+      <animateTransform
+        attributeName="transform"
+        type="rotate"
+        values="0;110;320;430;720"
+        keyTimes="0;0.22;0.48;0.72;1"
+        calcMode="spline"
+        keySplines="0.62 0.04 0.82 0.38;0.18 0.72 0.26 1;0.62 0.04 0.82 0.38;0.18 0.72 0.26 1"
+        dur="1.45s"
+        repeatCount="indefinite"
+      />
+    </path>
+  </g>
+</svg>

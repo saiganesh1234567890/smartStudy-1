@@ -3,9 +3,9 @@ import { ArrowLeft, Clock3, SlidersHorizontal } from "lucide-react";
 
 import { Navbar } from "@/components/navbar";
 import { PracticeSession } from "@/components/practice-session";
+import { generateSatQuestionBatch } from "@/lib/ai/generation";
 import { getCurrentUserTotalPoints } from "@/lib/server/user-points";
-import { getPracticeQuestionSet } from "@/lib/questions";
-import { DifficultyBand, MatchSettingsInput } from "@/lib/types";
+import { DifficultyBand, MatchSettingsInput, Subsection } from "@/lib/types";
 
 function normalizeDifficulty(value?: string): DifficultyBand {
   if (value === "easy" || value === "hard") {
@@ -36,7 +36,18 @@ export default async function SatPracticePage({
     specialRoundsEnabled: false
   };
 
-  const questions = getPracticeQuestionSet(settings);
+  const normalizedSubsection: Subsection =
+    settings.section === "math"
+      ? (settings.subsection === "all" || !settings.subsection ? "algebra" : settings.subsection)
+      : (settings.subsection === "all" || !settings.subsection ? "information-ideas" : settings.subsection);
+
+  const questions =
+    await generateSatQuestionBatch({
+      section: settings.section,
+      subsection: normalizedSubsection,
+      difficulty,
+      questionCount: settings.questionCount
+    });
 
   return (
     <main className="app-shell app-shell--practice">
@@ -52,7 +63,13 @@ export default async function SatPracticePage({
         </div>
       </section>
 
-      <PracticeSession questions={questions} timePerQuestion={timePerQuestion} infiniteMode={infiniteMode} returnHref="/testing/sat" />
+      <PracticeSession
+        questions={questions}
+        timePerQuestion={timePerQuestion}
+        infiniteMode={infiniteMode}
+        returnHref="/testing/sat"
+        showCalculator={settings.section === "math"}
+      />
     </main>
   );
 }

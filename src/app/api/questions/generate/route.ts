@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { generateSatQuestion, getGenerationNotes } from "@/lib/ai/generation";
+import { generateSatQuestionBatch, getGenerationNotes } from "@/lib/ai/generation";
 import { sectionSubsections } from "@/lib/constants";
 import { Subsection } from "@/lib/types";
 
 const generateSchema = z.object({
   section: z.enum(["math", "reading"]),
   subsection: z.string(),
-  difficulty: z.enum(["easy", "medium", "hard"])
+  difficulty: z.enum(["easy", "medium", "hard"]),
+  questionCount: z.number().int().min(1).max(25).default(1)
 });
 
 export async function POST(request: Request) {
@@ -24,11 +25,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: { message: "Subsection does not match the selected section." } }, { status: 400 });
   }
 
-  const question = await generateSatQuestion({
+  const questions = await generateSatQuestionBatch({
     section: parsed.data.section,
     subsection: parsed.data.subsection as Subsection,
-    difficulty: parsed.data.difficulty
+    difficulty: parsed.data.difficulty,
+    questionCount: parsed.data.questionCount
   });
 
-  return NextResponse.json({ question, notes: getGenerationNotes() });
+  return NextResponse.json({ questions, notes: getGenerationNotes() });
 }

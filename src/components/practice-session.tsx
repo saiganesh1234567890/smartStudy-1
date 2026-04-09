@@ -6,25 +6,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { DesmosPanel } from "@/components/desmos-panel";
 import { QuestionCard } from "@/components/question-card";
-import { QuestionRecord } from "@/lib/types";
+import { setLoadingFavicon } from "@/lib/favicon";
+import { PracticeSessionAnswer, PracticeSessionSummary, QuestionRecord } from "@/lib/types";
 
 interface PracticeSessionProps {
   questions: QuestionRecord[];
   timePerQuestion: number;
   infiniteMode?: boolean;
   returnHref?: string;
+  returnLabel?: string;
   showCalculator?: boolean;
+  calculatorVisibility?: "always" | "never" | "math-only";
   showTimerControls?: boolean;
   showSaveButton?: boolean;
-}
-
-interface PracticeAnswerRecord {
-  questionId: string;
-  selectedChoice: string;
-  isCorrect: boolean;
-  elapsedSeconds: number;
-  subsection: string;
-  tags: string[];
+  sessionLabel?: string;
+  summaryTitle?: string;
+  summaryDescription?: string;
+  onSessionComplete?: (summary: PracticeSessionSummary) => void;
 }
 
 type CalculatorMode = "closed" | "fixed" | "popup";
@@ -56,15 +54,21 @@ export function PracticeSession({
   timePerQuestion,
   infiniteMode = false,
   returnHref = "/testing/sat",
+  returnLabel = "Back to SAT Prep",
   showCalculator = true,
+  calculatorVisibility = "always",
   showTimerControls = true,
-  showSaveButton = true
+  showSaveButton = true,
+  sessionLabel = "Practice Summary",
+  summaryTitle = "Session complete",
+  summaryDescription = "Review the timing and topic trends below to sharpen your next set.",
+  onSessionComplete
 }: PracticeSessionProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isRunning, setIsRunning] = useState(showTimerControls);
   const [timeLimit, setTimeLimit] = useState(timePerQuestion);
-  const [answers, setAnswers] = useState<Record<string, PracticeAnswerRecord>>({});
+  const [answers, setAnswers] = useState<Record<string, PracticeSessionAnswer>>({});
   const [showResults, setShowResults] = useState(false);
   const [calculatorMode, setCalculatorMode] = useState<CalculatorMode>("fixed");
   const [calculatorType, setCalculatorType] = useState<CalculatorType>("graphing");
@@ -121,6 +125,10 @@ export function PracticeSession({
   }, [timePerQuestion]);
 
   useEffect(() => {
+    setLoadingFavicon(false);
+  }, []);
+
+  useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
       const dragState = dragStateRef.current;
       if (!dragState || calculatorFullscreen) {
@@ -167,6 +175,11 @@ export function PracticeSession({
   const question = questions[currentIndex];
   const currentAnswer = question ? answers[question.id] : undefined;
   const isLastQuestion = currentIndex === questions.length - 1;
+  const questionAllowsCalculator =
+    showCalculator &&
+    calculatorVisibility !== "never" &&
+    (calculatorVisibility !== "math-only" || question.section === "math");
+  const hasVisibleCalculator = questionAllowsCalculator && calculatorMode !== "closed";
 
   const improvementAreas = useMemo(() => {
     const wrongAnswers = Object.values(answers).filter((answer) => !answer.isCorrect);
@@ -200,8 +213,18 @@ export function PracticeSession({
     setShowResults(false);
   };
 
+  const buildSummary = (): PracticeSessionSummary => {
+    const allAnswers = Object.values(answers);
+    return {
+      totalQuestions: questions.length,
+      wrongCount: allAnswers.filter((answer) => !answer.isCorrect).length,
+      answers: allAnswers,
+      improvementAreas
+    };
+  };
+
   const handleOpenCalculatorFixed = () => {
-    if (!showCalculator) {
+    if (!questionAllowsCalculator) {
       return;
     }
     setCalculatorMode("fixed");
@@ -210,7 +233,7 @@ export function PracticeSession({
   };
 
   const handleOpenCalculatorPopup = () => {
-    if (!showCalculator) {
+    if (!questionAllowsCalculator) {
       return;
     }
     setCalculatorMode("popup");
@@ -244,15 +267,15 @@ export function PracticeSession({
       <section className="panel practice-results reveal-card is-visible">
         <div className="practice-results__header">
           <div>
-            <p className="eyebrow">Practice Summary</p>
-            <h2>Session complete</h2>
+            <p className="eyebrow">{sessionLabel}</p>
+            <h2>{summaryTitle}</h2>
             <p className="muted-copy">
-              You missed {wrongCount} out of {questions.length} questions. Review the timing and topic trends below to sharpen your next set.
+              You missed {wrongCount} out of {questions.length} questions. {summaryDescription}
             </p>
           </div>
           <div className="practice-results__actions">
             <Link href={returnHref} className="secondary-button">
-              <ArrowLeft size={16} /> Back to SAT Prep
+              <ArrowLeft size={16} /> {returnLabel}
             </Link>
             <button type="button" className="primary-button" onClick={handleRestart}>
               <RotateCcw size={16} /> Practice Again
@@ -321,8 +344,8 @@ export function PracticeSession({
   }
 
   return (
-    <div className="practice-workspace">
-      <div className="practice-workspace__question">
+    <div className={hasVisibleCalculator ? "practice-workspace" : "practice-workspace practice-workspace--single-column"}>
+      <div className={hasVisibleCalculator ? "practice-workspace__question" : "practice-workspace__question practice-workspace__question--centered"}>
         <QuestionCard
           question={question}
           questionIndex={currentIndex}
@@ -337,16 +360,17 @@ export function PracticeSession({
           onSubmitAnswer={({ selectedChoice, isCorrect, elapsedSeconds: answerElapsedSeconds }) => {
             setAnswers((currentAnswers) => ({
               ...currentAnswers,
-              [question.id]: {
-                questionId: question.id,
-                selectedChoice,
-                isCorrect,
-                elapsedSeconds: answerElapsedSeconds,
-                subsection: question.subsection,
-                tags: question.tags
-              }
-            }));
-          }}
+                  [question.id]: {
+                    questionId: question.id,
+                    selectedChoice,
+                    isCorrect,
+                    elapsedSeconds: answerElapsedSeconds,
+                    subsection: question.subsection,
+                    tags: question.tags,
+                    section: question.section
+                  }
+                }));
+              }}
           onStartTimer={() => setIsRunning(true)}
           onStopTimer={() => setIsRunning(false)}
           onResetTimer={() => {
@@ -382,8 +406,10 @@ export function PracticeSession({
                 className="primary-button"
                 onClick={() => {
                   if (isLastQuestion && !infiniteMode) {
+                    const summary = buildSummary();
                     setShowResults(true);
                     setIsRunning(false);
+                    onSessionComplete?.(summary);
                     return;
                   }
 
@@ -404,7 +430,7 @@ export function PracticeSession({
           }
         />
       </div>
-      {showCalculator && calculatorMode === "fixed" ? (
+      {questionAllowsCalculator && calculatorMode === "fixed" ? (
         <div className="practice-workspace__calculator">
           <DesmosPanel
             mode="fixed"
@@ -424,7 +450,7 @@ export function PracticeSession({
           />
         </div>
       ) : null}
-      {showCalculator && calculatorMode === "popup" ? (
+      {questionAllowsCalculator && calculatorMode === "popup" ? (
         <DesmosPanel
           mode="popup"
           calculatorType={calculatorType}

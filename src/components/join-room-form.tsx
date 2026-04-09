@@ -1,11 +1,13 @@
 "use client";
 
 import { AlertCircle, KeyRound, Loader2 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function JoinRoomForm() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [roomCode, setRoomCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,11 @@ export function JoinRoomForm() {
       const response = await fetch("/api/duels/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomCode: roomCode.toUpperCase() })
+        body: JSON.stringify({
+          roomCode: roomCode.toUpperCase(),
+          guestName: session?.user?.name?.split(" ")[0] || "Guest",
+          guestAvatarUrl: session?.user?.image || null
+        })
       });
       const payload = await response.json();
 
@@ -26,7 +32,7 @@ export function JoinRoomForm() {
         throw new Error(payload?.error?.formErrors?.[0] || payload?.error?.message || "Could not join that room.");
       }
 
-      router.push(`/duel/${payload.roomCode}`);
+      router.push(`/duel/${payload.roomCode}?role=guest&view=lobby`);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Unable to join room.");
     } finally {

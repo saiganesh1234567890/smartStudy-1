@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, CheckCircle2, Clock3, Play, SlidersHorizontal, Square, TimerReset } from "lucide-react";
+import { Bookmark, CheckCircle2, Clock3, Expand, Play, SlidersHorizontal, Square, TimerReset, X } from "lucide-react";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
 import { calculateQuestionScore } from "@/lib/scoring";
@@ -28,7 +28,76 @@ interface QuestionCardProps {
   calculatorOpen?: boolean;
   showCalculatorButton?: boolean;
   showSaveButton?: boolean;
+  showExplanation?: boolean;
   navigation?: ReactNode;
+}
+
+function normalizeMathCopy(value: string) {
+  return value
+    .replace(/\r\n/g, "\n")
+    .replace(/\\\\/g, "\n")
+    .replace(/\$([^$]+)\$/g, "$1")
+    .replace(/\\cdot/g, "·")
+    .replace(/\\times/g, "×")
+    .replace(/\\div/g, "÷")
+    .replace(/\\leq/g, "≤")
+    .replace(/\\geq/g, "≥")
+    .replace(/\\neq/g, "≠")
+    .replace(/\\sqrt\{([^}]+)\}/g, "√($1)")
+    .replace(/\^\{([^}]+)\}/g, "^$1")
+    .replace(/(=\s*[-\d.]+)\s+(?=[-+a-z0-9(]*x\b)/gi, "$1\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function renderMathText(value: string) {
+  const normalized = normalizeMathCopy(value);
+  const lines = normalized.split("\n");
+  const exponentPattern = /([A-Za-z0-9)\]])\^(\([^)]+\)|\{[^}]+\}|[A-Za-z0-9]+)/g;
+
+  const renderLine = (line: string, lineIndex: number) => {
+    const nodes: ReactNode[] = [];
+    let lastIndex = 0;
+    let matchIndex = 0;
+
+    for (const match of Array.from(line.matchAll(exponentPattern))) {
+      const [fullMatch, base, rawExponent] = match;
+      const start = match.index ?? 0;
+
+      if (start > lastIndex) {
+        nodes.push(<span key={`text-${lineIndex}-${matchIndex}-before`}>{line.slice(lastIndex, start)}</span>);
+      }
+
+      const exponent = rawExponent.startsWith("{") && rawExponent.endsWith("}")
+        ? rawExponent.slice(1, -1)
+        : rawExponent;
+
+      nodes.push(
+        <span key={`pow-${lineIndex}-${matchIndex}`}>
+          {base}
+          <sup>{exponent}</sup>
+        </span>
+      );
+
+      lastIndex = start + fullMatch.length;
+      matchIndex += 1;
+    }
+
+    if (lastIndex < line.length) {
+      nodes.push(<span key={`text-${lineIndex}-tail`}>{line.slice(lastIndex)}</span>);
+    }
+
+    return nodes.length ? nodes : line;
+  };
+
+  return lines.map((line, lineIndex) => (
+    <span key={`line-${lineIndex}`}>
+      {renderLine(line, lineIndex)}
+      {lineIndex < lines.length - 1 ? <br /> : null}
+    </span>
+  ));
 }
 
 export function QuestionCard({
@@ -52,6 +121,7 @@ export function QuestionCard({
   calculatorOpen = false,
   showCalculatorButton = true,
   showSaveButton = true,
+  showExplanation = true,
   navigation
 }: QuestionCardProps) {
   const [selectedChoice, setSelectedChoice] = useState<string | null>(initialSelectedChoice ?? null);
@@ -59,6 +129,7 @@ export function QuestionCard({
   const [submitted, setSubmitted] = useState(initialSubmitted);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [timerSettingsOpen, setTimerSettingsOpen] = useState(false);
+  const [diagramFullscreen, setDiagramFullscreen] = useState(false);
   const localElapsedSeconds = Math.round(timePerQuestion * 0.35);
   const elapsedSeconds = controlledElapsedSeconds ?? localElapsedSeconds;
   const isCorrect = selectedChoice === question.correctAnswer;
@@ -91,6 +162,10 @@ export function QuestionCard({
   useEffect(() => {
     const savedIds = JSON.parse(window.localStorage.getItem("smartstudy-saved-questions") || "[]") as string[];
     setSaved(savedIds.includes(question.id));
+  }, [question.id]);
+
+  useEffect(() => {
+    setDiagramFullscreen(false);
   }, [question.id]);
 
   const handleSubmit = () => {
@@ -194,10 +269,45 @@ export function QuestionCard({
         </div>
       ) : null}
 
-      {question.passage ? <blockquote className="passage-card">{question.passage}</blockquote> : null}
+      {question.diagram?.svg ? (
+        <>
+          <div className="question-diagram">
+            <div className="question-diagram__header">
+              <div />
+              <button type="button" className="icon-pill question-diagram__fullscreen" onClick={() => setDiagramFullscreen(true)}>
+                <Expand size={14} />
+              </button>
+            </div>
+            <div
+              className="question-diagram__canvas"
+              role="img"
+              aria-label={question.diagram.alt}
+              dangerouslySetInnerHTML={{ __html: question.diagram.svg }}
+            />
+          </div>
+
+          {diagramFullscreen ? (
+            <div className="diagram-overlay" role="dialog" aria-modal="true" aria-label={question.diagram.alt}>
+              <div className="diagram-overlay__chrome">
+                <span className="eyebrow">Diagram</span>
+                <button type="button" className="icon-button" onClick={() => setDiagramFullscreen(false)} aria-label="Close fullscreen diagram">
+                  <X size={16} />
+                </button>
+              </div>
+              <div
+                className="diagram-overlay__canvas"
+                role="img"
+                aria-label={question.diagram.alt}
+                dangerouslySetInnerHTML={{ __html: question.diagram.svg }}
+              />
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {question.passage ? <blockquote className="passage-card">{renderMathText(question.passage)}</blockquote> : null}
 
       <div className="question-card__body">
-        <h3>{question.questionText}</h3>
+        <h3>{renderMathText(question.questionText)}</h3>
         <div className="choice-grid">
           {question.choices.map((choice) => {
             const active = selectedChoice === choice.label;
@@ -216,8 +326,8 @@ export function QuestionCard({
                 onClick={() => !submitted && setSelectedChoice(choice.label)}
                 disabled={submitted}
               >
-                <strong>{choice.label}</strong>
-                <span>{choice.text}</span>
+                <span className="choice-button__label">{choice.label}</span>
+                <span>{renderMathText(choice.text)}</span>
               </button>
             );
           })}
@@ -254,15 +364,15 @@ export function QuestionCard({
         </div>
       ) : null}
 
-      <div className={submitted ? "explanation-card explanation-card--visible" : "explanation-card explanation-card--hidden"}>
-        {submitted ? (
+      <div className={submitted && showExplanation ? "explanation-card explanation-card--visible" : "explanation-card explanation-card--hidden"}>
+        {submitted && showExplanation ? (
           <>
             <p className="eyebrow">Explanation</p>
             <div className="explanation-card__steps">
               {explanationSteps.map((step, index) => (
                 <div key={`${question.id}-step-${index}`} className="explanation-step">
                   <span className="explanation-step__number">{index + 1}</span>
-                  <p>{step}</p>
+                  <p>{renderMathText(step)}</p>
                 </div>
               ))}
             </div>

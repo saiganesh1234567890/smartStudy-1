@@ -100,58 +100,60 @@ export function Navbar({ totalPoints = 0 }: NavbarProps) {
         </nav>
       </div>
       <div className="topbar__group">
-        {showTestingChrome ? <div className="points-badge">Total Points: {formatPoints(totalPoints)}</div> : null}
-        {firstName && greetingLabel ? (
-          <div className="profile-menu" ref={profileRef}>
-            <button type="button" className={profileOpen ? "user-pill user-pill--button user-pill--open" : "user-pill user-pill--button"} title={userName} onClick={() => setProfileOpen((current) => !current)}>
-              {avatarUrl && !avatarFailed ? (
-                <span className="user-pill__avatar">
-                  <img
-                    src={avatarUrl}
-                    alt={userName || "Profile picture"}
-                    className="user-pill__avatar-image"
-                    width={32}
-                    height={32}
-                    loading="eager"
-                    referrerPolicy="no-referrer"
-                    onError={() => setAvatarFailed(true)}
-                  />
-                </span>
-              ) : firstName ? (
-                <span className="user-pill__avatar user-pill__avatar--fallback" aria-hidden="true">
-                  {firstName.slice(0, 1).toUpperCase()}
-                </span>
+        <div className="topbar__account-stack">
+          {firstName && greetingLabel ? (
+            <div className="profile-menu" ref={profileRef}>
+              <button type="button" className={profileOpen ? "user-pill user-pill--button user-pill--open" : "user-pill user-pill--button"} title={userName} onClick={() => setProfileOpen((current) => !current)}>
+                {avatarUrl && !avatarFailed ? (
+                  <span className="user-pill__avatar">
+                    <img
+                      src={avatarUrl}
+                      alt={userName || "Profile picture"}
+                      className="user-pill__avatar-image"
+                      width={32}
+                      height={32}
+                      loading="eager"
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarFailed(true)}
+                    />
+                  </span>
+                ) : firstName ? (
+                  <span className="user-pill__avatar user-pill__avatar--fallback" aria-hidden="true">
+                    {firstName.slice(0, 1).toUpperCase()}
+                  </span>
+                ) : null}
+                <span className="user-pill__name">{greetingLabel}</span>
+              </button>
+              {profileOpen ? (
+                <div className="profile-dropdown">
+                  <Link href="/settings" className="profile-dropdown__item" onClick={() => setProfileOpen(false)}>
+                    <Settings size={16} /> Settings
+                  </Link>
+                  <button
+                    type="button"
+                    className="profile-dropdown__item"
+                    onClick={async () => {
+                      setProfileOpen(false);
+                      await signOut({ callbackUrl: "/" });
+                    }}
+                  >
+                    <LogOut size={16} /> Sign out
+                  </button>
+                </div>
               ) : null}
-              <span className="user-pill__name">{greetingLabel}</span>
-            </button>
-            {profileOpen ? (
-              <div className="profile-dropdown">
-                <Link href="/settings" className="profile-dropdown__item" onClick={() => setProfileOpen(false)}>
-                  <Settings size={16} /> Settings
-                </Link>
-                <button
-                  type="button"
-                  className="profile-dropdown__item"
-                  onClick={async () => {
-                    setProfileOpen(false);
-                    await signOut({ callbackUrl: "/" });
-                  }}
-                >
-                  <LogOut size={16} /> Sign out
-                </button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {!session?.user ? (
-          <Link
-            href="/settings"
-            className={pathname === "/settings" ? "icon-button icon-button--active settings-button" : "icon-button settings-button"}
-            aria-label="Open settings"
-          >
-            <Settings size={18} className="gear-icon" />
-          </Link>
-        ) : null}
+            </div>
+          ) : !session?.user ? (
+            <Link
+              href="/settings"
+              className={pathname === "/settings" ? "icon-button icon-button--active settings-button" : "icon-button settings-button"}
+              aria-label="Open settings"
+            >
+              <Settings size={18} className="gear-icon" />
+            </Link>
+          ) : null}
+
+          {showTestingChrome ? <div className="points-badge">Total Points: {formatPoints(totalPoints)}</div> : null}
+        </div>
       </div>
     </header>
   );

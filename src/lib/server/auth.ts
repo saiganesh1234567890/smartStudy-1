@@ -8,11 +8,11 @@ export function isGoogleAuthConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.NEXTAUTH_SECRET);
 }
 
-function isDatabaseConfigured() {
-  return Boolean(process.env.DATABASE_URL);
+function shouldUseDatabaseAuth() {
+  return process.env.SMARTSTUDY_USE_DB_AUTH === "true" && Boolean(process.env.DATABASE_URL);
 }
 
-const databaseConfigured = isDatabaseConfigured();
+const databaseConfigured = shouldUseDatabaseAuth();
 
 export const authOptions: NextAuthOptions = {
   adapter: databaseConfigured ? PrismaAdapter(prisma) : undefined,
@@ -46,14 +46,18 @@ export const authOptions: NextAuthOptions = {
   events: databaseConfigured
     ? {
         async createUser({ user }) {
-          await prisma.userTotalPoints.upsert({
-            where: { userId: user.id },
-            update: {},
-            create: {
-              userId: user.id,
-              totalPoints: 0
-            }
-          });
+          try {
+            await prisma.userTotalPoints.upsert({
+              where: { userId: user.id },
+              update: {},
+              create: {
+                userId: user.id,
+                totalPoints: 0
+              }
+            });
+          } catch (error) {
+            console.error("Unable to initialize total points for new user", error);
+          }
         }
       }
     : {},
