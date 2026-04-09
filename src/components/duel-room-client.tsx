@@ -158,6 +158,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
   }, [calculatorFullscreen, calculatorMinimized]);
 
   const currentPlayer = useMemo(() => room?.players.find((player) => player.role === role) ?? room?.players[0] ?? null, [role, room]);
+  const isHost = currentPlayer?.role === "host";
   const players = useMemo<DuelLivePlayer[]>(
     () =>
       room?.players.map((player) => ({
@@ -341,14 +342,20 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
               >
                 <Copy size={16} /> {copied ? "Copied" : "Copy code"}
               </button>
-              <button
-                type="button"
-                className="primary-button"
-                onClick={handleStartGame}
-                disabled={room.players.length < 2}
-              >
-                <ArrowRight size={16} /> Start Game
-              </button>
+              {isHost ? (
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={handleStartGame}
+                  disabled={room.players.length < 2}
+                >
+                  <ArrowRight size={16} /> Start Game
+                </button>
+              ) : (
+                <div className="status-badge status-badge--live">
+                  <Clock3 size={14} /> Waiting for host to start
+                </div>
+              )}
             </div>
           </article>
 

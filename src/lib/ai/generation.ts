@@ -1,3 +1,5 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { randomUUID } from "crypto";
 
 import { validateGeneratedQuestion } from "@/lib/ai/validation";
@@ -18,6 +20,9 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-pro";
 const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash";
 const GENERATION_CACHE_TTL_MS = 1000 * 60 * 10;
 const GEMINI_RETRY_DELAYS_MS = [600, 1400];
+const GEMINI_RATE_LIMIT_COOLDOWN_MS = 1000 * 60 * 2;
+const CACHE_DIR = path.join(process.cwd(), ".smartstudy-store");
+const CACHE_PATH = path.join(CACHE_DIR, "generation-cache.json");
 
 interface CachedBatch {
   questions: QuestionRecord[];
@@ -25,6 +30,7 @@ interface CachedBatch {
 }
 
 const generationCache = new Map<string, CachedBatch>();
+const rateLimitCooldowns = new Map<string, number>();
 
 function buildDifficultyRubric(difficulty: DifficultyBand) {
   if (difficulty === "easy") {
@@ -122,6 +128,54 @@ function getCacheKey(input: BatchGenerationInput) {
   return [input.section, input.subsection, input.difficulty, input.questionCount].join("::");
 }
 
+async function ensureCacheStore() {
+  await mkdir(CACHE_DIR, { recursive: true });
+
+  try {
+    await readFile(CACHE_PATH, "utf8");
+  } catch {
+    await writeFile(CACHE_PATH, JSON.stringify({}), "utf8");
+  }
+}
+
+async function readPersistentCache() {
+  await ensureCacheStore();
+
+  try {
+    const raw = await readFile(CACHE_PATH, "utf8");
+    return JSON.parse(raw) as Record<string, CachedBatch>;
+  } catch {
+    return {};
+  }
+}
+
+async function writePersistentCache(cache: Record<string, CachedBatch>) {
+  await ensureCacheStore();
+  await writeFile(CACHE_PATH, JSON.stringify(cache, null, 2), "utf8");
+}
+
+async function getCachedBatch(cacheKey: string) {
+  const inMemory = generationCache.get(cacheKey);
+  if (inMemory) {
+    return inMemory;
+  }
+
+  const persistent = await readPersistentCache();
+  const cached = persistent[cacheKey];
+  if (cached) {
+    generationCache.set(cacheKey, cached);
+  }
+
+  return cached ?? null;
+}
+
+async function setCachedBatch(cacheKey: string, batch: CachedBatch) {
+  generationCache.set(cacheKey, batch);
+  const persistent = await readPersistentCache();
+  persistent[cacheKey] = batch;
+  await writePersistentCache(persistent);
+}
+
 function extractJsonArray(raw: string) {
   const trimmed = raw.trim();
 
@@ -211,6 +265,12 @@ async function requestGemini(
     return { questions: null };
   }
 
+  const cooldownUntil = rateLimitCooldowns.get(model) ?? 0;
+  if (cooldownUntil > Date.now()) {
+    console.warn(`Skipping Gemini request for ${model} during cooldown window.`);
+    return { questions: null, rateLimited: true };
+  }
+
   for (let attempt = 0; attempt <= GEMINI_RETRY_DELAYS_MS.length; attempt += 1) {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
       method: "POST",
@@ -239,6 +299,10 @@ async function requestGemini(
       if (shouldRetry) {
         await sleep(GEMINI_RETRY_DELAYS_MS[attempt]);
         continue;
+      }
+
+      if (response.status === 429) {
+        rateLimitCooldowns.set(model, Date.now() + GEMINI_RATE_LIMIT_COOLDOWN_MS);
       }
 
       return { questions: null, rateLimited: response.status === 429 };
@@ -456,7 +520,7 @@ export async function generateSatQuestion(input: GenerationInput, attempts = 3):
 
 export async function generateSatQuestionBatch(input: BatchGenerationInput, attempts = 3): Promise<QuestionRecord[]> {
   const cacheKey = getCacheKey(input);
-  const cachedBatch = generationCache.get(cacheKey);
+  const cachedBatch = await getCachedBatch(cacheKey);
   if (cachedBatch && cachedBatch.expiresAt > Date.now()) {
     return cachedBatch.questions.map((question) => ({
       ...question,
@@ -501,11 +565,18 @@ export async function generateSatQuestionBatch(input: BatchGenerationInput, atte
 
   if (accepted.length >= input.questionCount) {
     const result = accepted.slice(0, input.questionCount);
-    generationCache.set(cacheKey, {
+    await setCachedBatch(cacheKey, {
       questions: result,
       expiresAt: Date.now() + GENERATION_CACHE_TTL_MS
     });
     return result;
+  }
+
+  if (cachedBatch?.questions?.length) {
+    return cachedBatch.questions.slice(0, input.questionCount).map((question) => ({
+      ...question,
+      id: `${question.id}-${randomUUID()}`
+    }));
   }
 
   return [...accepted, ...fallbackTemplate(input, input.questionCount - accepted.length)].slice(0, input.questionCount);
