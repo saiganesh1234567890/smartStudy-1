@@ -15,7 +15,9 @@ interface QuestionCardProps {
   isSpecialRound?: boolean;
   showProjectedScore?: boolean;
   elapsedSeconds?: number;
+  remainingSeconds?: number;
   timerRunning?: boolean;
+  timerExpired?: boolean;
   showTimerControls?: boolean;
   onStartTimer?: () => void;
   onStopTimer?: () => void;
@@ -108,7 +110,9 @@ export function QuestionCard({
   isSpecialRound = false,
   showProjectedScore = true,
   elapsedSeconds: controlledElapsedSeconds,
+  remainingSeconds,
   timerRunning,
+  timerExpired = false,
   showTimerControls,
   onStartTimer,
   onStopTimer,
@@ -132,6 +136,7 @@ export function QuestionCard({
   const [diagramFullscreen, setDiagramFullscreen] = useState(false);
   const localElapsedSeconds = Math.round(timePerQuestion * 0.35);
   const elapsedSeconds = controlledElapsedSeconds ?? localElapsedSeconds;
+  const displaySeconds = remainingSeconds ?? elapsedSeconds;
   const isCorrect = selectedChoice === question.correctAnswer;
   const explanationSteps = useMemo(() => {
     return question.explanation
@@ -169,7 +174,7 @@ export function QuestionCard({
   }, [question.id]);
 
   const handleSubmit = () => {
-    if (!selectedChoice || submitted) {
+    if (!selectedChoice || submitted || timerExpired) {
       return;
     }
 
@@ -203,7 +208,7 @@ export function QuestionCard({
           <span className="question-progress">Question {questionIndex + 1} / {totalQuestions}</span>
         </div>
         <div className="question-card__timers">
-          {showTimerControls ? <span className="status-badge"><Clock3 size={16} /> {formatSeconds(elapsedSeconds)}</span> : null}
+          {showTimerControls ? <span className="status-badge"><Clock3 size={16} /> {formatSeconds(displaySeconds)}</span> : null}
           {showTimerControls ? (
             <button type="button" className="icon-pill" onClick={() => setTimerSettingsOpen((open) => !open)}>
               <SlidersHorizontal size={16} /> Timer
@@ -232,7 +237,7 @@ export function QuestionCard({
           <div className="stopwatch-shell">
             <div>
               <p className="eyebrow">Live Stopwatch</p>
-              <strong>{formatSeconds(elapsedSeconds)}</strong>
+              <strong>{formatSeconds(displaySeconds)}</strong>
             </div>
             <div className="stopwatch-actions">
               <button type="button" className="icon-pill" onClick={onStartTimer}>
@@ -245,7 +250,7 @@ export function QuestionCard({
                 <TimerReset size={16} /> Reset
               </button>
               <span className={timerRunning ? "status-badge status-badge--live" : "status-badge"}>
-                {timerRunning ? "Running" : "Paused"}
+                {timerExpired ? "Time up" : timerRunning ? "Running" : "Paused"}
               </span>
             </div>
           </div>
@@ -264,6 +269,17 @@ export function QuestionCard({
                 onChange={(event) => onTimePerQuestionChange?.(Number(event.target.value))}
                 aria-label="Time per question"
               />
+              <div className="stopwatch-actions stopwatch-actions--popup">
+                <button type="button" className="icon-pill" onClick={onStartTimer} disabled={timerExpired}>
+                  <Play size={16} /> Start
+                </button>
+                <button type="button" className="icon-pill" onClick={onStopTimer}>
+                  <Square size={16} /> Stop
+                </button>
+                <button type="button" className="icon-pill" onClick={onResetTimer} disabled={timerExpired && submitted}>
+                  <TimerReset size={16} /> Reset
+                </button>
+              </div>
             </div>
           ) : null}
         </div>
@@ -323,8 +339,8 @@ export function QuestionCard({
                   isCorrectChoice ? "choice-button--correct" : "",
                   isWrongChoice ? "choice-button--wrong" : ""
                 ].filter(Boolean).join(" ")}
-                onClick={() => !submitted && setSelectedChoice(choice.label)}
-                disabled={submitted}
+                onClick={() => !submitted && !timerExpired && setSelectedChoice(choice.label)}
+                disabled={submitted || timerExpired}
               >
                 <span className="choice-button__label">{choice.label}</span>
                 <span>{renderMathText(choice.text)}</span>
@@ -338,11 +354,16 @@ export function QuestionCard({
         <button
           type="button"
           className="primary-button"
-          disabled={!selectedChoice || submitted}
+          disabled={!selectedChoice || submitted || timerExpired}
           onClick={handleSubmit}
         >
           Submit Answer
         </button>
+        {timerExpired && !submitted ? (
+          <span className="status-badge status-badge--danger">
+            Time expired
+          </span>
+        ) : null}
         {submitted ? (
           <span className={isCorrect ? "status-badge status-badge--success" : "status-badge status-badge--danger"}>
             {isCorrect ? "Correct" : "Incorrect"}

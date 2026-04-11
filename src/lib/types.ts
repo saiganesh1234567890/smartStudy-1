@@ -96,12 +96,13 @@ export interface GeneratedQuestionPayload {
 
 export interface PracticeSessionAnswer {
   questionId: string;
-  selectedChoice: string;
+  selectedChoice: string | null;
   isCorrect: boolean;
   elapsedSeconds: number;
   subsection: string;
   tags: string[];
   section: Section;
+  timedOut?: boolean;
 }
 
 export interface PracticeSessionSummary {

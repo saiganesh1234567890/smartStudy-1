@@ -3,6 +3,7 @@ import { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 
 import { prisma } from "@/lib/server/prisma";
+import { sendWelcomeEmailOnce } from "@/lib/server/welcome-email";
 
 export function isGoogleAuthConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.NEXTAUTH_SECRET);
@@ -45,6 +46,16 @@ export const authOptions: NextAuthOptions = {
   },
   events: databaseConfigured
     ? {
+        async signIn({ user, account }) {
+          if (account?.provider !== "google") {
+            return;
+          }
+
+          await sendWelcomeEmailOnce({
+            email: user.email,
+            name: user.name
+          });
+        },
         async createUser({ user }) {
           try {
             await prisma.userTotalPoints.upsert({
@@ -60,7 +71,18 @@ export const authOptions: NextAuthOptions = {
           }
         }
       }
-    : {},
+    : {
+        async signIn({ user, account }) {
+          if (account?.provider !== "google") {
+            return;
+          }
+
+          await sendWelcomeEmailOnce({
+            email: user.email,
+            name: user.name
+          });
+        }
+      },
   pages: {
     signIn: "/settings"
   }

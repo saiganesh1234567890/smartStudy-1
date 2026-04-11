@@ -66,7 +66,7 @@ export function PracticeSession({
 }: PracticeSessionProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [isRunning, setIsRunning] = useState(showTimerControls);
+  const [isRunning, setIsRunning] = useState(false);
   const [timeLimit, setTimeLimit] = useState(timePerQuestion);
   const [answers, setAnswers] = useState<Record<string, PracticeSessionAnswer>>({});
   const [showResults, setShowResults] = useState(false);
@@ -93,6 +93,8 @@ export function PracticeSession({
     | null
   >(null);
 
+  const remainingSeconds = Math.max(timeLimit - elapsedSeconds, 0);
+
   useEffect(() => {
     if (!showTimerControls || !isRunning || showResults) {
       return;
@@ -109,13 +111,13 @@ export function PracticeSession({
     const currentQuestion = questions[currentIndex];
     const existingAnswer = currentQuestion ? answers[currentQuestion.id] : undefined;
     setElapsedSeconds(existingAnswer?.elapsedSeconds ?? 0);
-    setIsRunning(showTimerControls ? !existingAnswer : false);
+    setIsRunning(false);
   }, [answers, currentIndex, questions, showTimerControls]);
 
   useEffect(() => {
     setCurrentIndex(0);
     setElapsedSeconds(0);
-    setIsRunning(showTimerControls);
+    setIsRunning(false);
     setAnswers({});
     setShowResults(false);
   }, [questions, showTimerControls]);
@@ -174,12 +176,40 @@ export function PracticeSession({
 
   const question = questions[currentIndex];
   const currentAnswer = question ? answers[question.id] : undefined;
+  const timeExpired = Boolean(showTimerControls && currentAnswer?.timedOut);
   const isLastQuestion = currentIndex === questions.length - 1;
   const questionAllowsCalculator =
     showCalculator &&
     calculatorVisibility !== "never" &&
     (calculatorVisibility !== "math-only" || question.section === "math");
   const hasVisibleCalculator = questionAllowsCalculator && calculatorMode !== "closed";
+
+  useEffect(() => {
+    if (!showTimerControls || showResults || !question || answers[question.id] || remainingSeconds > 0) {
+      return;
+    }
+
+    setIsRunning(false);
+    setAnswers((currentAnswers) => {
+      if (currentAnswers[question.id]) {
+        return currentAnswers;
+      }
+
+      return {
+        ...currentAnswers,
+        [question.id]: {
+          questionId: question.id,
+          selectedChoice: null,
+          isCorrect: false,
+          elapsedSeconds: timeLimit,
+          subsection: question.subsection,
+          tags: question.tags,
+          section: question.section,
+          timedOut: true
+        }
+      };
+    });
+  }, [answers, question, remainingSeconds, showResults, showTimerControls, timeLimit]);
 
   const improvementAreas = useMemo(() => {
     const wrongAnswers = Object.values(answers).filter((answer) => !answer.isCorrect);
@@ -208,7 +238,7 @@ export function PracticeSession({
   const handleRestart = () => {
     setCurrentIndex(0);
     setElapsedSeconds(0);
-    setIsRunning(showTimerControls);
+    setIsRunning(false);
     setAnswers({});
     setShowResults(false);
   };
@@ -353,10 +383,12 @@ export function PracticeSession({
           timePerQuestion={timeLimit}
           showProjectedScore={false}
           elapsedSeconds={elapsedSeconds}
+          remainingSeconds={remainingSeconds}
           timerRunning={isRunning}
+          timerExpired={timeExpired}
           showTimerControls={showTimerControls}
           initialSelectedChoice={currentAnswer?.selectedChoice ?? null}
-          initialSubmitted={Boolean(currentAnswer)}
+          initialSubmitted={Boolean(currentAnswer && !currentAnswer.timedOut)}
           onSubmitAnswer={({ selectedChoice, isCorrect, elapsedSeconds: answerElapsedSeconds }) => {
             setAnswers((currentAnswers) => ({
               ...currentAnswers,

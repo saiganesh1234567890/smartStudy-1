@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { CustomSelect } from "@/components/custom-select";
+import { NumericInput } from "@/components/numeric-input";
 import { mergeDayTasks, getStoredCompletedCalendarTasks, getStoredCustomCalendarTasks, getStoredStudyPlan, setStoredCompletedCalendarTasks, setStoredCustomCalendarTasks } from "@/lib/calendar";
 import { StudyPlanTask } from "@/lib/types";
 
@@ -107,7 +108,7 @@ export function CalendarDayView({ date }: { date: string }) {
           </label>
           <label>
             <span>Duration</span>
-            <input type="number" min={5} max={180} value={taskMinutes} onChange={(event) => setTaskMinutes(Math.min(Math.max(Number(event.target.value) || 5, 5), 180))} />
+            <NumericInput value={taskMinutes} min={5} max={180} onValueChange={setTaskMinutes} />
           </label>
         </div>
         <div className="sat-planner__grid">

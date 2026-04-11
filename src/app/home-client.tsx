@@ -7,19 +7,22 @@ const featureRows = [
     title: "Testing that feels focused",
     copy: "Practice SAT, ACT, AP, and custom questions in a cleaner workspace that keeps the prompt, timer, and tools in view without clutter.",
     accent: "Study proficiency",
-    scene: "books"
+    imageSrc: "/owl-studying-crop.png",
+    imageAlt: "SmartStudy owl focused on reading and writing notes"
   },
   {
     title: "Notes that turn into study tools",
     copy: "Move from raw material to clean notes, flashcards, and question sets without bouncing between separate apps or tabs.",
     accent: "Notes, flashcards, and practice",
-    scene: "glasses"
+    imageSrc: "/smartstudy-logo.png",
+    imageAlt: "SmartStudy owl mascot"
   },
   {
     title: "A more memorable study environment",
     copy: "Layered visuals and motion help the platform feel polished and alive without distracting from the actual work.",
     accent: "The future AI helper",
-    scene: "computer"
+    imageSrc: "/owl-studying-flip.png",
+    imageAlt: "SmartStudy owl studying in a creative workspace"
   }
 ];
 
@@ -46,12 +49,7 @@ export function HomeClient() {
           <RevealSection key={row.title} className={index % 2 === 0 ? "home-story__row" : "home-story__row home-story__row--reverse"}>
             <div className="home-story__visual">
               <div className="home-story__glow" />
-              <div className={`mascot-scene mascot-scene--${row.scene}`}>
-                <div className="mascot-prop mascot-prop--laptop" />
-                <div className="mascot-prop mascot-prop--book-stack" />
-                <div className="mascot-prop mascot-prop--glasses" />
-                <Image src="/smartstudy-logo.png" alt="SmartStudy owl mascot" width={220} height={220} />
-              </div>
+              <Image src={row.imageSrc} alt={row.imageAlt} width={768} height={768} />
             </div>
             <div className="home-story__copy">
               <p className="eyebrow">{row.accent}</p>

@@ -9,6 +9,7 @@ import { CreateRoomForm } from "@/components/create-room-form";
 import { CustomSelect } from "@/components/custom-select";
 import { DifficultySlider } from "@/components/difficulty-slider";
 import { JoinRoomForm } from "@/components/join-room-form";
+import { NumericInput } from "@/components/numeric-input";
 import { PracticeSession } from "@/components/practice-session";
 import { useSigninPrompt } from "@/components/providers";
 import { buildMonthCells, buildWeekDays, getDayCompletionState, getMonthKey, getMonthLabel, getStoredCompletedCalendarTasks, getStoredCustomCalendarTasks, mergeDayTasks, setStoredCompletedCalendarTasks, setStoredCustomCalendarTasks, weekdayLabels } from "@/lib/calendar";
@@ -61,6 +62,8 @@ export function TestingWorkspace({ track }: { track: Track }) {
   const [activePracticeQuestions, setActivePracticeQuestions] = useState<QuestionRecord[]>([]);
   const [currentSatScore, setCurrentSatScore] = useState(1180);
   const [targetSatScore, setTargetSatScore] = useState(1450);
+  const [currentScoreInvalid, setCurrentScoreInvalid] = useState(false);
+  const [targetScoreInvalid, setTargetScoreInvalid] = useState(false);
   const [selectedSatDate, setSelectedSatDate] = useState("May 2, 2026");
   const [notesInput, setNotesInput] = useState("");
   const [customGenerating, setCustomGenerating] = useState(false);
@@ -95,6 +98,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
   );
 
   const practiceQuestions = useMemo(() => getPracticeQuestionSet(practiceSettings), [practiceSettings]);
+  const currentBeatsTarget = currentSatScore > targetSatScore;
 
   useEffect(() => {
     if (track !== "sat") {
@@ -454,12 +458,11 @@ export function TestingWorkspace({ track }: { track: Track }) {
               {practiceLengthMode === "finite" ? (
                 <label>
                   <span>Number of practice questions</span>
-                  <input
-                    type="number"
+                  <NumericInput
+                    value={practiceQuestionCount}
                     min={1}
                     max={25}
-                    value={practiceQuestionCount}
-                    onChange={(event) => setPracticeQuestionCount(Math.min(Math.max(Number(event.target.value) || 1, 1), 25))}
+                    onValueChange={setPracticeQuestionCount}
                   />
                 </label>
               ) : (
@@ -574,11 +577,27 @@ export function TestingWorkspace({ track }: { track: Track }) {
               <div className="sat-planner__grid">
                 <label>
                   <span>Current SAT score</span>
-                  <input type="number" min={400} max={1600} step={10} value={currentSatScore} onChange={(event) => setCurrentSatScore(Math.min(Math.max(Number(event.target.value) || 400, 400), 1600))} />
+                  <NumericInput
+                    value={currentSatScore}
+                    min={400}
+                    max={1600}
+                    onValueChange={setCurrentSatScore}
+                    onValidationChange={({ isInvalid }) => setCurrentScoreInvalid(isInvalid)}
+                  />
+                  {currentScoreInvalid ? <p className="inline-error">Enter a score from 400 to 1600.</p> : null}
+                  {!currentScoreInvalid && currentBeatsTarget ? <p className="inline-error">Enter a current score lower than your target score.</p> : null}
                 </label>
                 <label>
                   <span>Target SAT score</span>
-                  <input type="number" min={400} max={1600} step={10} value={targetSatScore} onChange={(event) => setTargetSatScore(Math.min(Math.max(Number(event.target.value) || 400, 400), 1600))} />
+                  <NumericInput
+                    value={targetSatScore}
+                    min={400}
+                    max={1600}
+                    onValueChange={setTargetSatScore}
+                    onValidationChange={({ isInvalid }) => setTargetScoreInvalid(isInvalid)}
+                  />
+                  {targetScoreInvalid ? <p className="inline-error">Enter a score from 400 to 1600.</p> : null}
+                  {!targetScoreInvalid && currentBeatsTarget ? <p className="inline-error">Set a target score higher than your current score.</p> : null}
                 </label>
                 <label className="sat-planner__date">
                   <span>Planned SAT date</span>

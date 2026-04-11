@@ -3,6 +3,7 @@
 import { Layers3, Loader2, NotebookPen, PlayCircle, RefreshCw, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { NumericInput } from "@/components/numeric-input";
 import { PracticeSession } from "@/components/practice-session";
 import type {
   GeneratedFlashcardsPayload,
@@ -157,12 +158,11 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
           <textarea className="study-textarea" value={input} onChange={(event) => setInput(event.target.value)} />
           <label>
             <span>Number of questions</span>
-            <input
-              type="number"
+            <NumericInput
+              value={questionCount}
               min={1}
               max={12}
-              value={questionCount}
-              onChange={(event) => setQuestionCount(Math.min(Math.max(Number(event.target.value) || 1, 1), 12))}
+              onValueChange={setQuestionCount}
             />
           </label>
           {error ? <p className="inline-error">{error}</p> : null}
@@ -218,12 +218,11 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
         {mode === "flashcards" ? (
           <label>
             <span>Number of flashcards</span>
-            <input
-              type="number"
+            <NumericInput
+              value={flashcardCount}
               min={1}
               max={20}
-              value={flashcardCount}
-              onChange={(event) => setFlashcardCount(Math.min(Math.max(Number(event.target.value) || 1, 1), 20))}
+              onValueChange={setFlashcardCount}
             />
           </label>
         ) : null}

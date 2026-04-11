@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { CustomSelect } from "@/components/custom-select";
 import { DifficultySlider } from "@/components/difficulty-slider";
+import { NumericInput } from "@/components/numeric-input";
 import { sectionSubsections, subsectionLabels } from "@/lib/constants";
 import { DuelDifficultyMode, DuelRoomSettings, DuelSectionMode } from "@/lib/duel-room";
 import { formatPoints } from "@/lib/utils";
@@ -110,22 +111,20 @@ export function CreateRoomForm() {
           </label>
           <label>
             <span>Number of questions</span>
-            <input
-              type="number"
+            <NumericInput
               value={settings.questionCount}
               min={5}
               max={25}
-              onChange={(event) => setSettings((current) => ({ ...current, questionCount: Number(event.target.value) || 5 }))}
+              onValueChange={(value) => setSettings((current) => ({ ...current, questionCount: value }))}
             />
           </label>
           <label>
             <span>Time per question</span>
-            <input
-              type="number"
+            <NumericInput
               value={settings.timePerQuestion}
               min={15}
               max={90}
-              onChange={(event) => setSettings((current) => ({ ...current, timePerQuestion: Number(event.target.value) || 30 }))}
+              onValueChange={(value) => setSettings((current) => ({ ...current, timePerQuestion: value }))}
             />
           </label>
           <label className="toggle-row">

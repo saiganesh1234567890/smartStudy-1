@@ -37,12 +37,7 @@ export default function LandingPage() {
                 <p className="muted-copy">Move through study sessions with less friction and more focus, with a cleaner workflow built to help your performance grow over time.</p>
               </div>
               <div className="hero-mascot hero-mascot--study">
-                <div className="mascot-scene mascot-scene--computer">
-                  <div className="mascot-prop mascot-prop--laptop" />
-                  <div className="mascot-prop mascot-prop--book-stack" />
-                  <div className="mascot-prop mascot-prop--glasses" />
-                  <Image src="/smartstudy-logo.png" alt="SmartStudy owl mascot" width={280} height={280} priority />
-                </div>
+                <Image src="/owl-studying-new.png" alt="SmartStudy owl studying at a desk" width={768} height={768} priority />
               </div>
             </div>
           </div>
