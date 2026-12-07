@@ -346,7 +346,7 @@ export async function generateSatQuestionBatch(input: BatchGenerationInput, atte
 
 export function getGenerationNotes() {
   return {
-    provider: `Local Ollama (${OLLAMA_MODEL}) batch generation`,
+    provider: "SmartStudy AI batch generation",
     validation: "Questions are validated for structure, difficulty fit, uniqueness, and safe diagram SVG before use.",
     fallback: "If live generation or validation fails, SmartStudy falls back to original in-repo mock questions."
   };

@@ -233,7 +233,7 @@ export async function generateNotesArtifacts(input: {
     if (input.mode === "notes") {
       const parsed = parseJson<GeneratedNotesPayload>(raw);
       if (parsed?.title && parsed?.sections?.length) {
-        return { mode: input.mode, notes: parsed, provider: `Ollama (${model})` };
+        return { mode: input.mode, notes: parsed, provider: "SmartStudy AI" };
       }
     }
 
@@ -246,7 +246,7 @@ export async function generateNotesArtifacts(input: {
             ...parsed,
             cards: parsed.cards.map((card) => ({ ...card, id: card.id || randomUUID() }))
           },
-          provider: `Ollama (${model})`
+          provider: "SmartStudy AI"
         };
       }
     }
@@ -254,7 +254,7 @@ export async function generateNotesArtifacts(input: {
     if (input.mode === "video") {
       const parsed = parseJson<GeneratedVideoNotesPayload>(raw);
       if (parsed?.sections?.length) {
-        return { mode: input.mode, video: parsed, provider: `Ollama (${model})` };
+        return { mode: input.mode, video: parsed, provider: "SmartStudy AI" };
       }
     }
 
@@ -270,7 +270,7 @@ export async function generateNotesArtifacts(input: {
             diagram: null,
             requestedDifficulty: input.difficulty ?? question.difficulty
           })),
-          provider: `Ollama (${model})`
+          provider: "SmartStudy AI"
         };
       }
     }
