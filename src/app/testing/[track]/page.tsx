@@ -33,7 +33,7 @@ export default async function TestingTrackPage({ params }: { params: { track: st
     return (
       <main className="app-shell">
         <Navbar totalPoints={totalPoints} />
-        <section className="panel page-header reveal-card is-visible">
+        <section className="pane page-header">
           <div>
             <p className="eyebrow">Testing Placeholder</p>
             <h1>{placeholderCopy[track].title}</h1>
@@ -41,12 +41,12 @@ export default async function TestingTrackPage({ params }: { params: { track: st
           </div>
         </section>
         <section className="story-grid">
-          <article className="panel story-card reveal-card is-visible">
+          <article className="pane story-card">
             <p className="eyebrow">What is ready now</p>
             <h2>SAT and Custom Practice are fully interactive</h2>
             <p className="muted-copy">You can use the SAT workspace for full practice and duel flows, or switch to Custom Practice for solo question sessions and practice from notes.</p>
           </article>
-          <article className="panel story-card reveal-card is-visible">
+          <article className="pane story-card">
             <p className="eyebrow">Keep studying</p>
             <h2>Use another workspace while this track is kept simple</h2>
             <p className="muted-copy">The placeholder is intentional so the route stays polished without exposing half-finished interactions.</p>

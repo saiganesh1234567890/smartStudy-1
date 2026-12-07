@@ -23,7 +23,7 @@ export function DuelScoreboard({
   timerProgress = 1
 }: DuelScoreboardProps) {
   return (
-    <section className="panel duel-board">
+    <section className="pane duel-board">
       <div className="duel-board__meta">
         <div>
           <p className="eyebrow">Live Duel</p>

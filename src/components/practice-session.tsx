@@ -294,7 +294,7 @@ export function PracticeSession({
     const wrongCount = Object.values(answers).filter((answer) => !answer.isCorrect).length;
 
     return (
-      <section className="panel practice-results reveal-card is-visible">
+      <section className="pane practice-results">
         <div className="practice-results__header">
           <div>
             <p className="eyebrow">{sessionLabel}</p>
@@ -329,7 +329,7 @@ export function PracticeSession({
         </div>
 
         <div className="practice-results__grid">
-          <div className="panel practice-results__panel">
+          <div className="pane practice-results__panel">
             <p className="eyebrow">Time Per Question</p>
             <div className="practice-breakdown">
               {questions.map((item, index) => {
@@ -352,7 +352,7 @@ export function PracticeSession({
             </div>
           </div>
 
-          <div className="panel practice-results__panel">
+          <div className="pane practice-results__panel">
             <p className="eyebrow">Areas To Improve</p>
             {improvementAreas.length ? (
               <div className="practice-insights">

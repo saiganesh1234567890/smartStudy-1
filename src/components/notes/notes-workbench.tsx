@@ -127,7 +127,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
     if (mode === "notes") {
       return {
         title: "Generate Notes",
-        copy: "Paste source material and let Gemini turn it into sophisticated, well-structured study notes."
+        copy: "Paste source material and let your local AI turn it into sophisticated, well-structured study notes."
       };
     }
     if (mode === "flashcards") {
@@ -139,19 +139,19 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
     if (mode === "video") {
       return {
         title: "Video Notes",
-        copy: "Paste a video link or topic and let Gemini organize the content into polished notes and takeaways."
+        copy: "Paste a video link or topic and let your local AI organize the content into polished notes and takeaways."
       };
     }
     return {
       title: "Practice from Notes",
-      copy: "Paste your notes and let Gemini turn them into one-question-at-a-time practice built from the material."
+      copy: "Paste your notes and let your local AI turn them into one-question-at-a-time practice built from the material."
     };
   }, [mode]);
 
   if (isPracticeMode) {
     return (
       <div className="notes-practice-grid">
-        <section className="panel form-panel reveal-card is-visible">
+        <section className="pane">
           <p className="eyebrow">Input</p>
           <h1>{modeMeta.title}</h1>
           <p className="muted-copy">{modeMeta.copy}</p>
@@ -172,7 +172,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
           </button>
         </section>
         <div className="stack-grid">
-          <section className="panel reveal-card is-visible">
+          <section className="pane">
             <div className="notes-output-header">
               <div>
                 <p className="eyebrow">Original Notes</p>
@@ -193,7 +193,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
               summaryTitle="Notes practice complete"
             />
           ) : (
-            <section className="panel reveal-card is-visible notes-empty-output">
+            <section className="pane pane--empty">
               <p className="eyebrow">Generated Practice</p>
               <h2>Questions will appear here</h2>
               <p className="muted-copy">Generate a set and SmartStudy will open one question at a time beside your notes.</p>
@@ -206,7 +206,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
 
   return (
     <div className="notes-layout">
-      <section className="panel form-panel reveal-card is-visible">
+      <section className="pane">
         <p className="eyebrow">Input</p>
         <h1>{modeMeta.title}</h1>
         <p className="muted-copy">{modeMeta.copy}</p>
@@ -233,7 +233,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
         </button>
       </section>
 
-      <section className="panel reveal-card is-visible">
+      <section className="pane">
         <div className="notes-output-header">
           <div>
             <p className="eyebrow">AI Output</p>
@@ -260,7 +260,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
             </div>
           ) : (
             <div className="notes-empty-output">
-              <p className="muted-copy">Gemini-generated structured notes will appear here.</p>
+              <p className="muted-copy">AI-generated structured notes will appear here.</p>
             </div>
           )
         ) : null}
@@ -285,7 +285,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
             </div>
           ) : (
             <div className="notes-empty-output">
-              <p className="muted-copy">Gemini-generated flashcards will appear here.</p>
+              <p className="muted-copy">AI-generated flashcards will appear here.</p>
             </div>
           )
         ) : null}
@@ -317,7 +317,7 @@ export function NotesWorkbench({ mode }: { mode: NotesGenerationMode }) {
             </div>
           ) : (
             <div className="notes-empty-output">
-              <p className="muted-copy">Gemini-generated video notes will appear here.</p>
+              <p className="muted-copy">AI-generated video notes will appear here.</p>
             </div>
           )
         ) : null}

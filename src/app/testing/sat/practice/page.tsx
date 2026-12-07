@@ -52,7 +52,7 @@ export default async function SatPracticePage({
   return (
     <main className="app-shell app-shell--practice">
       <Navbar totalPoints={totalPoints} />
-      <section className="panel practice-toolbar reveal-card is-visible">
+      <section className="pane practice-toolbar">
         <Link href="/testing/sat" className="secondary-button practice-toolbar__back">
           <ArrowLeft size={16} /> Back
         </Link>

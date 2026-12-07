@@ -1,8 +1,6 @@
+import { ollamaComplete } from "@/lib/ai/ollama";
 import { DiagnosticSummary, StudyPlan, StudyPlanDay, StudyPlanTask } from "@/lib/types";
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-pro";
-const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash";
-const RETRY_DELAYS_MS = [600, 1400];
 
 interface StudyPlanInput {
   currentScore: number;
@@ -11,9 +9,6 @@ interface StudyPlanInput {
   diagnostic: DiagnosticSummary;
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function diffInDays(fromIso: string, toLabel: string) {
   const end = new Date(toLabel);
@@ -104,71 +99,28 @@ function buildPrompt(input: StudyPlanInput) {
   ].join("\n");
 }
 
-async function requestGemini(model: string, input: StudyPlanInput): Promise<StudyPlan | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+async function requestOllama(input: StudyPlanInput): Promise<StudyPlan | null> {
+  const rawText = await ollamaComplete(buildPrompt(input), { temperature: 0.6, json: true, timeoutMs: 240_000 });
+  if (!rawText) return null;
+
+  try {
+    const parsed = JSON.parse(rawText);
+    if (!Array.isArray(parsed.days) || typeof parsed.summary !== "string") return null;
+    return {
+      generatedAt: new Date().toISOString(),
+      satDate: input.satDate,
+      currentScore: input.currentScore,
+      targetScore: input.targetScore,
+      summary: parsed.summary,
+      days: parsed.days
+    };
+  } catch (error) {
+    console.error("Study plan Ollama JSON parse failed", error);
     return null;
   }
-
-  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: buildPrompt(input) }] }],
-        generationConfig: {
-          temperature: 0.7,
-          responseMimeType: "application/json"
-        }
-      })
-    });
-
-    if (!response.ok) {
-      const shouldRetry = response.status === 503 && attempt < RETRY_DELAYS_MS.length;
-      console.error(`Study plan Gemini request failed for ${model}`, response.status, response.statusText);
-      if (response.status === 429) {
-        return null;
-      }
-      if (shouldRetry) {
-        await sleep(RETRY_DELAYS_MS[attempt]);
-        continue;
-      }
-      return null;
-    }
-
-    const payload = await response.json();
-    const rawText = payload?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
-    if (!rawText) {
-      return null;
-    }
-
-    try {
-      const parsed = JSON.parse(rawText);
-      if (!Array.isArray(parsed.days) || typeof parsed.summary !== "string") {
-        return null;
-      }
-
-      return {
-        generatedAt: new Date().toISOString(),
-        satDate: input.satDate,
-        currentScore: input.currentScore,
-        targetScore: input.targetScore,
-        summary: parsed.summary,
-        days: parsed.days
-      };
-    } catch (error) {
-      console.error("Study plan Gemini JSON parse failed", error);
-      return null;
-    }
-  }
-
-  return null;
 }
 
 export async function generateStudyPlan(input: StudyPlanInput): Promise<StudyPlan> {
-  const livePlan =
-    (await requestGemini(GEMINI_MODEL, input)) ||
-    (GEMINI_FALLBACK_MODEL !== GEMINI_MODEL ? await requestGemini(GEMINI_FALLBACK_MODEL, input) : null);
-
+  const livePlan = await requestOllama(input);
   return livePlan ?? buildFallbackStudyPlan(input);
 }

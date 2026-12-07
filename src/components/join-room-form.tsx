@@ -42,7 +42,7 @@ export function JoinRoomForm() {
   };
 
   return (
-    <section className="panel form-panel reveal-card is-visible">
+    <section className="pane pane--stage">
       <p className="eyebrow">Join Game</p>
       <h2>Enter a 6-character room code</h2>
       <p className="muted-copy">Join an existing duel room instantly with the shared code.</p>

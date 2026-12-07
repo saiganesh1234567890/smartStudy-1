@@ -12,7 +12,9 @@ SmartStudy is a Next.js + TypeScript web app for practicing SAT-style questions 
 - Saved questions page for later review
 - Settings page with dark/light appearance and Google sign-in
 - Prisma schema covering users, question bank, saved questions, practice sessions, duel rooms, rounds, results, and match settings
-- AI-powered SAT-style question generation pipeline with Gemini-first math generation, difficulty estimation, validation, and optional fullscreen diagrams
+- AI-powered SAT-style question generation, notes, flashcards and study plans running on a **local Ollama model** (no cloud API keys)
+- **Hoot**, the owl mascot: a floating chat popup (bottom-right) that streams answers from Ollama
+- Animated home-page intro: an owl perched on a branch takes flight (plays once per session; add `?intro=1` to replay)
 
 ## Tech Stack
 
@@ -23,6 +25,8 @@ SmartStudy is a Next.js + TypeScript web app for practicing SAT-style questions 
 - SQLite for local development
 
 ## Setup
+
+0. Install [Ollama](https://ollama.com), then `ollama serve` and `ollama pull qwen3.5:4b` (override with `OLLAMA_MODEL` / `OLLAMA_HOST` in `.env`).
 
 1. Install dependencies:
    ```bash

@@ -304,7 +304,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
 
   if (!room) {
     return (
-      <section className="panel empty-state-card reveal-card is-visible">
+      <section className="pane pane--empty">
         <p className="eyebrow">Room unavailable</p>
         <h2>This duel room could not be found.</h2>
         <p className="muted-copy">{error ?? "Create a duel room first, then reopen it from the generated code."}</p>
@@ -315,7 +315,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
   if (room.status === "lobby") {
     return (
       <div className="stack-grid">
-        <section className="panel page-header reveal-card is-visible">
+        <section className="pane page-header">
           <div>
             <p className="eyebrow">Room {roomCode}</p>
             <h1>Duel lobby</h1>
@@ -323,7 +323,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
           </div>
         </section>
         <section className="duel-lobby-grid">
-          <article className="panel room-card reveal-card is-visible">
+          <article className="pane pane--stage">
             <p className="eyebrow">Room code</p>
             <h2>{roomCode}</h2>
             <div className="room-code-display">
@@ -359,7 +359,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
             </div>
           </article>
 
-          <article className="panel form-panel reveal-card is-visible">
+          <article className="pane">
             <p className="eyebrow">Players</p>
             <div className="practice-insights">
               {room.players.map((player) => (
@@ -383,7 +383,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
   if (room.status === "finished") {
     const winner = [...players].sort((a, b) => b.liveScore - a.liveScore)[0];
     return (
-      <section className="panel practice-results reveal-card is-visible">
+      <section className="pane practice-results">
         <div className="practice-results__header">
           <div>
             <p className="eyebrow">Duel Complete</p>
@@ -416,7 +416,7 @@ export function DuelRoomClient({ roomCode, role = "host" }: DuelRoomClientProps)
 
   return (
     <div className="stack-grid duel-active-shell">
-      <section className="panel page-header reveal-card is-visible">
+      <section className="pane page-header">
         <div>
           <p className="eyebrow">Room {roomCode}</p>
           <h1>SmartStudy duel</h1>

@@ -2751,59 +2751,6 @@ main.app-shell--practice {
   }
 }
 
-.rotating-word-shell {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  min-width: 10.6ch;
-  margin-left: 0;
-  padding: 0.08em 0.35em 0.16em;
-  border-radius: 0.42em;
-  color: white;
-  background: linear-gradient(135deg, rgba(62, 162, 255, 0.3), rgba(23, 107, 255, 0.24));
-  border: 1px solid rgba(149, 204, 255, 0.28);
-  overflow: hidden;
-  vertical-align: middle;
-}
-
-:root[data-theme="light"] .rotating-word-shell {
-  color: #10213d;
-  background: linear-gradient(135deg, rgba(206, 228, 255, 0.96), rgba(186, 214, 255, 0.9));
-  border-color: rgba(41, 102, 173, 0.2);
-}
-
-.rotating-word-box {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(62, 162, 255, 0.92), rgba(23, 107, 255, 0.92));
-  transform: translateX(-102%);
-  transition: transform 320ms ease;
-  z-index: 1;
-}
-
-.rotating-word-box--covered {
-  transform: translateX(0);
-}
-
-.rotating-word-text {
-  position: relative;
-  z-index: 2;
-  display: inline-block;
-  animation: wordRise 360ms ease;
-}
-
-@keyframes wordRise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .story-grid,
 .testing-card-grid {
   display: grid;

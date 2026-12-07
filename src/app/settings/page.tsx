@@ -10,13 +10,13 @@ export default function SettingsPage() {
     <main className="app-shell">
       <Navbar />
       <div className="two-column-layout">
-        <section className="panel form-panel reveal-card is-visible">
+        <section className="pane">
           <p className="eyebrow">Appearance</p>
           <h1>Switch the workspace instantly</h1>
           <p className="muted-copy">Choose the mode that feels best for long study sessions. Changes apply immediately and persist after refresh.</p>
           <ThemeToggle />
         </section>
-        <section className="panel form-panel reveal-card is-visible">
+        <section className="pane">
           <p className="eyebrow">Account</p>
           <h2>Save points, history, and study progress</h2>
           <p className="muted-copy">

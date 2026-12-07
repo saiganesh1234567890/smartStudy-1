@@ -1,9 +1,9 @@
 "use client";
 
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { CSSProperties, ElementType, ReactNode, useEffect, useRef, useState } from "react";
 
-export function RevealSection({ children, className }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement | null>(null);
+export function RevealSection({ children, className, as: Tag = "div", style }: { children: ReactNode; className?: string; as?: ElementType; style?: CSSProperties }) {
+  const ref = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -26,5 +26,5 @@ export function RevealSection({ children, className }: { children: ReactNode; cl
     return () => observer.disconnect();
   }, []);
 
-  return <div ref={ref} className={visible ? `reveal-card is-visible ${className || ""}`.trim() : `reveal-card ${className || ""}`.trim()}>{children}</div>;
+  return <Tag ref={ref} style={style} className={visible ? `reveal-card is-visible ${className || ""}`.trim() : `reveal-card ${className || ""}`.trim()}>{children}</Tag>;
 }

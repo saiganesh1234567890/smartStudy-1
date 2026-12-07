@@ -89,7 +89,7 @@ export function CreateRoomForm() {
 
   return (
     <div className="two-column-layout">
-      <section className="panel form-panel reveal-card is-visible">
+      <section className="pane">
         <p className="eyebrow">Create Game</p>
         <h1>Build a clean SAT duel room</h1>
         <p className="muted-copy">
@@ -162,7 +162,7 @@ export function CreateRoomForm() {
         </button>
       </section>
 
-      <section className="panel room-card reveal-card is-visible">
+      <section className="pane pane--stage">
         <p className="eyebrow">Room Preview</p>
         <h2>{lastCreatedRoom || "READY"}</h2>
         <p className="muted-copy">

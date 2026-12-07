@@ -20,7 +20,7 @@ export function SavedQuestionsPage() {
 
   return (
     <>
-      <section className="panel page-header reveal-card is-visible">
+      <section className="pane page-header">
         <div>
           <p className="eyebrow">Saved Questions</p>
           <h1>Come back to the prompts worth another pass</h1>
@@ -30,7 +30,7 @@ export function SavedQuestionsPage() {
       {savedQuestions.length ? (
         <div className="saved-grid">
           {savedQuestions.map((question, index) => (
-            <article key={question.id} className="panel saved-card reveal-card is-visible" style={{ animationDelay: `${index * 90}ms` }}>
+            <article key={question.id} className="pane saved-card" style={{ animationDelay: `${index * 90}ms` }}>
               <div className="saved-card__header">
                 <span className="status-badge"><BookmarkCheck size={14} /> Saved</span>
                 <span className="status-badge">{question.difficulty}</span>
@@ -46,7 +46,7 @@ export function SavedQuestionsPage() {
           ))}
         </div>
       ) : (
-        <section className="panel empty-state-card reveal-card is-visible">
+        <section className="pane pane--empty">
           <p className="eyebrow">No saved questions yet</p>
           <h3>Save a question during practice or duels to review it here.</h3>
           <p className="muted-copy">Your saved list will appear on this page once you use the Save button on a question card.</p>

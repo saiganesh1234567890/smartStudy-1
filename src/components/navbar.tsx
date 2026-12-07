@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, LogOut, Settings } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -80,24 +80,10 @@ export function Navbar({ totalPoints = 0 }: NavbarProps) {
   }, []);
 
   return (
-    <header className="topbar">
+    <header className="topbar topbar--slim">
       <div className="topbar__group topbar__group--brand">
         <LogoMark compact />
-        <nav className="nav-links" aria-label="Primary">
-          <Link href="/testing" className={pathname.startsWith("/testing") ? "nav-pill nav-pill--accent nav-pill--active" : "nav-pill nav-pill--accent"}>
-            Testing
-          </Link>
-          <Link href="/notes" className={pathname.startsWith("/notes") ? "nav-pill nav-pill--active" : "nav-pill"}>
-            Notes
-          </Link>
-
-          {showTestingChrome ? (
-            <Link href="/saved" className={pathname === "/saved" ? "nav-pill nav-pill--active" : "nav-pill"}>
-              <Bookmark size={16} />
-              Saved
-            </Link>
-          ) : null}
-        </nav>
+        
       </div>
       <div className="topbar__group">
         <div className="topbar__account-stack">

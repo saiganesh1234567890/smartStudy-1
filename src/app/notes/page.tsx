@@ -62,64 +62,34 @@ export default function NotesPage() {
   return (
     <main className="app-shell">
       <Navbar />
-      <section className="panel page-header reveal-card is-visible">
-        <div>
-          <p className="eyebrow">Notes</p>
-          <h1>AI-powered notes and study tools, organized clearly</h1>
-          <p className="muted-copy">Use SmartStudy to turn material into notes, flashcards, video summaries, and note-based practice. Start with a feature card below, then move into the focused workspace for that study mode.</p>
-        </div>
+
+      <section className="page-hero">
+        <p className="eyebrow">Notes</p>
+        <h1>Turn anything into something you can study.</h1>
+        <p className="page-hero__lede">Paste material or drop a video link. Get clean notes, flashcards, and practice questions built from it.</p>
       </section>
 
-      <section className="panel info-section reveal-card is-visible">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">How to start</p>
-            <h2>Choose a notes feature</h2>
-          </div>
-          <p className="muted-copy">Each card below is actionable and opens a dedicated section. Informational content appears further down, separated from the navigation layer.</p>
-        </div>
-        <div className="action-card-grid">
-          {featureCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Link key={card.title} href={card.href} className="panel action-card reveal-card is-visible">
-                <p className="eyebrow">Actionable Feature</p>
-                <h2><Icon size={18} /> {card.title}</h2>
-                <p className="muted-copy">{card.copy}</p>
-                <p className="action-card__helper">{card.helper}</p>
-                <span className="primary-button action-card__cta">{card.cta} <ArrowRight size={16} /></span>
-              </Link>
-            );
-          })}
-        </div>
+      <section className="tools">
+        {featureCards.map((card, index) => {
+          const Icon = card.icon;
+          return (
+            <Link key={card.href} href={card.href} className={`tool tool--${index + 1}`}>
+              <span className="tool__icon"><Icon size={26} /></span>
+              <div>
+                <h2>{card.title}</h2>
+                <p>{card.copy}</p>
+              </div>
+              <span className="tool__cta">{card.cta} <ArrowRight size={16} /></span>
+            </Link>
+          );
+        })}
       </section>
 
-      <section className="story-grid">
-        <RevealSection className="panel story-card">
-          <p className="eyebrow">Generate Notes</p>
-          <h2>Turn raw study material into structure</h2>
-          <p className="muted-copy">Paste reading, class notes, or rough material and let SmartStudy turn it into a cleaner study sheet with a more polished structure.</p>
-        </RevealSection>
-        <RevealSection className="panel story-card">
-          <p className="eyebrow">Flashcards</p>
-          <h2>Move from reading to active recall</h2>
-          <p className="muted-copy">Create flashcards from the same source material so you can switch from note review into memory practice without leaving the platform.</p>
-        </RevealSection>
-        <RevealSection className="panel story-card">
-          <p className="eyebrow">Video Notes</p>
-          <h2>Make lecture content easier to revisit</h2>
-          <p className="muted-copy">Video notes help convert longer explanations into cleaner sections that are easier to skim before quizzes, exams, and review sessions.</p>
-        </RevealSection>
-        <RevealSection className="panel story-card">
-          <p className="eyebrow">Practice from Notes</p>
-          <h2>Turn notes into action</h2>
-          <p className="muted-copy">Keep your original notes visible while SmartStudy serves one question at a time, creating a more interactive and targeted review flow.</p>
-        </RevealSection>
-      </section>
-
-      <section className="panel faq-panel reveal-card is-visible">
-        <p className="eyebrow">FAQ</p>
-        <h2>Common questions about SmartStudy Notes</h2>
+      <section className="faq2">
+        <div className="faq2__intro">
+          <p className="eyebrow">FAQ</p>
+          <h2>Good to know.</h2>
+        </div>
         <div className="faq-list">
           {faqItems.map((item) => (
             <details key={item.question} className="faq-item">

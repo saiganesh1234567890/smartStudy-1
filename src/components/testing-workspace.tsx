@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, Loader2, Notebook, Sparkles, Swords, Target, Trophy } from "lucide-react";
+import { BookOpenCheck, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, Loader2, Notebook, Play, Sparkles, Swords, Target, Trophy } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -357,7 +357,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
 
   return (
     <div className="workspace-grid">
-      <aside className="panel sidebar-card reveal-card is-visible">
+      <aside className="pane sidebar-card">
         <div>
           <p className="eyebrow">Practice</p>
           <button type="button" className={resolvedView === "practice" ? "sidebar-link sidebar-link--active" : "sidebar-link"} onClick={() => setActiveView("practice")}>Practice Questions</button>
@@ -396,7 +396,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
       </aside>
 
       <div className="workspace-main">
-        <section className={track === "sat" ? "panel page-header page-header--sat reveal-card is-visible testing-header--minimal" : "panel page-header reveal-card is-visible testing-header--minimal"}>
+        <section className={track === "sat" ? "pane page-header page-header--sat testing-header--minimal" : "pane page-header testing-header--minimal"}>
           <div>
             <p className="eyebrow">{track.toUpperCase()} Workspace</p>
             <h1 className={track === "sat" ? "page-header__title page-header__title--premium" : "page-header__title"}>
@@ -413,17 +413,19 @@ export function TestingWorkspace({ track }: { track: Track }) {
 
         {resolvedView === "practice" ? (
           <div className="stack-grid">
+            <div className="builder">
+              <div className="builder__main">
             {track === "custom" ? (
-              <section className="panel form-panel reveal-card is-visible">
-                <p className="eyebrow">Custom Notes</p>
-                <h2>Turn your own notes into practice questions</h2>
-                <p className="muted-copy">Paste your notes below, tune the difficulty and question count, then generate a custom one-question-at-a-time set built from your own material.</p>
-                <textarea
-                  className="study-textarea"
-                  placeholder="Paste your class notes, textbook summary, or review guide here..."
-                  value={notesInput}
-                  onChange={(event) => setNotesInput(event.target.value)}
-                />
+              <section className="pane">
+                  <p className="eyebrow">Custom Notes</p>
+                  <h2>Turn your own notes into practice questions</h2>
+                  <p className="muted-copy">Paste your notes below, tune the difficulty and question count, then generate a custom one-question-at-a-time set built from your own material.</p>
+                  <textarea
+                    className="study-textarea"
+                    placeholder="Paste your class notes, textbook summary, or review guide here..."
+                    value={notesInput}
+                    onChange={(event) => setNotesInput(event.target.value)}
+                  />
               </section>
             ) : null}
             <DifficultySlider
@@ -435,7 +437,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
               title={track === "sat" ? "Set the exact challenge for this SAT practice run" : "Adjust the challenge for this study run"}
               description={track === "sat" ? "Slide anywhere between easy, medium, and hard, or use a preset for a quick jump before you start." : "The slider updates the question set and keeps the experience focused to one prompt at a time."}
             />
-            <section className="panel form-panel reveal-card is-visible">
+            <section className="pane">
               <p className="eyebrow">Practice Length</p>
               <h3>Choose how many questions you want</h3>
               <p className="muted-copy">Pick the number of one-question-at-a-time prompts to generate for this practice run.</p>
@@ -469,18 +471,22 @@ export function TestingWorkspace({ track }: { track: Track }) {
                 <p className="inline-note">Infinite mode loops the generated set so you can keep practicing without an end point.</p>
               )}
             </section>
-            {track === "custom" ? (
-              <div className="practice-launch-card panel panel--nested">
-                <div>
-                  <p className="eyebrow">Generate Practice Questions</p>
-                  <h3>Build your custom question set</h3>
-                  <p className="muted-copy">
-                    Once your notes and settings are ready, generate the questions and SmartStudy will open them one at a time.
-                  </p>
-                </div>
-                <button
+              </div>
+              <aside className="builder__side">
+                {track === "custom" ? (
+                  <div className="launch">
+                    <span className="launch__orb"><Notebook size={26} /></span>
+                    <p className="eyebrow">Generate Practice Questions</p>
+                    <h3>Build your custom question set</h3>
+                    <p className="muted-copy">Once your notes and settings are ready, SmartStudy opens the questions one at a time.</p>
+                <ul className="launch__summary">
+                  <li><span>Section</span><b>{practiceSettings.section === "math" ? "Math" : "Reading & Writing"}</b></li>
+                  <li><span>Difficulty</span><b>{difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} · {difficultyValue}</b></li>
+                  <li><span>Length</span><b>{practiceLengthMode === "infinite" ? "Infinite" : `${practiceQuestionCount} questions`}</b></li>
+                </ul>
+                    <button
                   type="button"
-                  className="primary-button"
+                  className="primary-button primary-button--lg launch__cta"
                   disabled={!notesInput.trim()}
                   onClick={() => {
                     if (!ensureSignedInForPractice()) {
@@ -502,25 +508,24 @@ export function TestingWorkspace({ track }: { track: Track }) {
                     }, 350);
                   }}
                 >
-                  {customGenerating ? <Loader2 size={16} className="spin" /> : <Notebook size={16} />}
+                  {customGenerating ? <Loader2 size={16} className="spin" /> : <Notebook size={18} />}
                   {customGenerating ? "Generating..." : "Generate Practice Questions"}
                 </button>
-              </div>
-            ) : null}
-            {track !== "custom" ? (
-            <div className="practice-launch-card panel panel--nested">
-              <div>
-                <p className="eyebrow">{track === "sat" ? "Start SAT Practice" : "Start Practice"}</p>
-                <h3>{track === "sat" ? "Launch one-question-at-a-time SAT practice" : "Launch your next practice set"}</h3>
-                <p className="muted-copy">
-                  {track === "sat"
-                    ? "Start when you are ready. SmartStudy will open a focused SAT session with a live stopwatch, timer controls, and one question visible at a time."
-                    : "Begin the current question set with the selected difficulty and section."}
-                </p>
-              </div>
-              <button
+                  </div>
+                ) : (
+                  <div className="launch">
+                    <span className="launch__orb"><Play size={26} /></span>
+                    <p className="eyebrow">{track === "sat" ? "SAT Practice" : "Practice"}</p>
+                    <h3>{track === "sat" ? "Ready when you are" : "Launch your next set"}</h3>
+                    <p className="muted-copy">{track === "sat" ? "A focused session: live stopwatch, timer controls, one question at a time." : "Begin the current question set with the selected difficulty and section."}</p>
+                <ul className="launch__summary">
+                  <li><span>Section</span><b>{practiceSettings.section === "math" ? "Math" : "Reading & Writing"}</b></li>
+                  <li><span>Difficulty</span><b>{difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} · {difficultyValue}</b></li>
+                  <li><span>Length</span><b>{practiceLengthMode === "infinite" ? "Infinite" : `${practiceQuestionCount} questions`}</b></li>
+                </ul>
+                    <button
                 type="button"
-                className="primary-button"
+                className="primary-button primary-button--lg launch__cta"
                 onClick={() => {
                   if (!ensureSignedInForPractice()) {
                     return;
@@ -543,8 +548,10 @@ export function TestingWorkspace({ track }: { track: Track }) {
                 {satStarting ? <Loader2 size={16} className="spin" /> : null}
                 {satStarting ? "Loading..." : "Start Practice"}
               </button>
+                  </div>
+                )}
+              </aside>
             </div>
-            ) : null}
             {practiceStarted ? (
               <PracticeSession
                 questions={track === "sat" ? activePracticeQuestions : track === "custom" ? activePracticeQuestions : practiceQuestions}
@@ -555,18 +562,14 @@ export function TestingWorkspace({ track }: { track: Track }) {
                 showSaveButton={track === "sat"}
               />
             ) : (
-              <section className="panel empty-state-card reveal-card is-visible">
-                <p className="eyebrow">Ready When You Are</p>
-                <h3>{track === "custom" ? "Paste your notes to generate custom questions." : "Choose a difficulty, then start the SAT practice set."}</h3>
-                <p className="muted-copy">{track === "custom" ? "This mode creates questions from your own notes without SAT-specific tools." : "Questions appear one at a time after you press Start Practice."}</p>
-              </section>
+              null
             )}
           </div>
         ) : null}
 
         {resolvedView === "score-plan" && track === "sat" ? (
           <div className="stack-grid">
-            <section className="panel form-panel reveal-card is-visible sat-planner">
+            <section className="pane sat-planner">
               <div>
                 <p className="eyebrow">SAT Score Planner</p>
                 <h2>Build a score path around your next SAT</h2>
@@ -616,7 +619,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
                   <p className="muted-copy">Dates based on the current official College Board SAT calendar.</p>
                 </div>
               </div>
-              <div className="practice-launch-card panel panel--nested">
+              <div className="launch launch--inline">
                 <div>
                   <p className="eyebrow">AI Study Plan</p>
                   <h3>Turn the diagnostic into daily assignments</h3>
@@ -647,7 +650,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
         {resolvedView === "diagnostic" && track === "sat" ? (
           <div className="stack-grid">
             {!diagnosticStarted ? (
-              <section className="panel form-panel reveal-card is-visible">
+              <section className="pane">
                 <p className="eyebrow">30-Question Diagnostic</p>
                 <h2>Measure where you are before SmartStudy maps the climb</h2>
                 <p className="muted-copy">
@@ -671,7 +674,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
                   </div>
                 </div>
                 {diagnosticSummary ? (
-                  <div className="practice-launch-card panel panel--nested">
+                  <div className="launch launch--inline">
                     <div>
                       <p className="eyebrow">Latest Diagnostic</p>
                       <h3>{diagnosticSummary.overallCorrect}/30 correct</h3>
@@ -742,7 +745,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
 
         {resolvedView === "calendar" && track === "sat" ? (
           <div className="stack-grid">
-            <section className="panel form-panel reveal-card is-visible">
+            <section className="pane">
               <p className="eyebrow">Study Calendar</p>
               <h2>Daily assignments that respond to where you are now</h2>
               <p className="muted-copy">
@@ -751,7 +754,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
             </section>
             {studyPlan ? (
               <>
-                <section className="panel form-panel reveal-card is-visible">
+                <section className="pane">
                   <div className="practice-results__stats">
                     <div className="formula-card">
                       <p className="eyebrow">Current to target</p>
@@ -770,7 +773,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
                     </div>
                   </div>
                 </section>
-                <section className="panel form-panel reveal-card is-visible calendar-panel">
+                <section className="pane calendar-panel">
                   <div className="calendar-toolbar">
                     <button
                       type="button"
@@ -969,7 +972,7 @@ export function TestingWorkspace({ track }: { track: Track }) {
                 </section>
               </>
             ) : (
-              <section className="panel empty-state-card reveal-card is-visible">
+              <section className="pane pane--empty">
                 <p className="eyebrow">Calendar waiting on your baseline</p>
                 <h3>Take the diagnostic, then SmartStudy will map the days between now and your SAT.</h3>
                 <p className="muted-copy">Once the diagnostic is done, the calendar will fill with daily assignments built around your weakest subsections and target score.</p>

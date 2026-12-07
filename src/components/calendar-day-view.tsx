@@ -37,7 +37,7 @@ export function CalendarDayView({ date }: { date: string }) {
 
   if (!day) {
     return (
-      <section className="panel empty-state-card reveal-card is-visible">
+      <section className="pane pane--empty">
         <p className="eyebrow">Calendar day not found</p>
         <h2>There is no study plan entry for this day yet.</h2>
         <p className="muted-copy">Generate the study plan first, then open a date from the SAT calendar.</p>
@@ -50,7 +50,7 @@ export function CalendarDayView({ date }: { date: string }) {
 
   return (
     <div className="stack-grid">
-      <section className="panel form-panel reveal-card is-visible">
+      <section className="pane">
         <div className="practice-results__header">
           <div>
             <p className="eyebrow">{new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", weekday: "long" })}</p>
@@ -65,7 +65,7 @@ export function CalendarDayView({ date }: { date: string }) {
         </div>
       </section>
 
-      <section className="panel form-panel reveal-card is-visible">
+      <section className="pane">
         <p className="eyebrow">Assignments</p>
         <div className="calendar-task-list">
           {tasks.map((task, index) => {
@@ -94,7 +94,7 @@ export function CalendarDayView({ date }: { date: string }) {
         </div>
       </section>
 
-      <section className="panel form-panel reveal-card is-visible">
+      <section className="pane">
         <p className="eyebrow">Add More Work</p>
         <h2>Add another assignment for this day</h2>
         <div className="sat-planner__grid">

@@ -32,7 +32,7 @@ export default function PracticePage({
   return (
     <main className="app-shell">
       <Navbar />
-      <section className="panel page-header reveal-card">
+      <section className="pane page-header">
         <div>
           <p className="eyebrow">Practice Mode</p>
           <h1>{settings.section === "math" ? "Math" : "Reading"} practice, one question at a time</h1>

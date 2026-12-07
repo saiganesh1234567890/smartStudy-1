@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "crypto";
 
+import { ollamaComplete, OLLAMA_MODEL } from "@/lib/ai/ollama";
 import { validateGeneratedQuestion } from "@/lib/ai/validation";
 import { mockQuestions } from "@/lib/mock-data/questions";
 import { DifficultyBand, GeneratedQuestionPayload, QuestionRecord, Section, Subsection } from "@/lib/types";
@@ -16,11 +17,7 @@ interface BatchGenerationInput extends GenerationInput {
   questionCount: number;
 }
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-pro";
-const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash";
 const GENERATION_CACHE_TTL_MS = 1000 * 60 * 10;
-const GEMINI_RETRY_DELAYS_MS = [600, 1400];
-const GEMINI_RATE_LIMIT_COOLDOWN_MS = 1000 * 60 * 2;
 const CACHE_DIR = path.join(process.cwd(), ".smartstudy-store");
 const CACHE_PATH = path.join(CACHE_DIR, "generation-cache.json");
 
@@ -30,7 +27,6 @@ interface CachedBatch {
 }
 
 const generationCache = new Map<string, CachedBatch>();
-const rateLimitCooldowns = new Map<string, number>();
 
 function buildDifficultyRubric(difficulty: DifficultyBand) {
   if (difficulty === "easy") {
@@ -193,263 +189,31 @@ function extractJsonArray(raw: string) {
   return trimmed;
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+async function generateWithOllama(input: BatchGenerationInput): Promise<GeneratedQuestionPayload[] | null> {
+  // Small local models are most reliable generating a few questions at a time.
+  const raw = await ollamaComplete(buildPrompt(input), { temperature: 0.8, json: true, timeoutMs: 240_000 });
+  if (!raw) return null;
 
-function geminiSchema() {
-  return {
-    type: "ARRAY",
-    items: {
-      type: "OBJECT",
-      properties: {
-        id: { type: "STRING" },
-        section: { type: "STRING", enum: ["math", "reading"] },
-        subsection: { type: "STRING" },
-        difficulty: { type: "STRING", enum: ["easy", "medium", "hard"] },
-        questionText: { type: "STRING" },
-        passage: { type: "STRING", nullable: true },
-        diagram: {
-          type: "OBJECT",
-          nullable: true,
-          properties: {
-            alt: { type: "STRING" },
-            svg: { type: "STRING" }
-          },
-          propertyOrdering: ["alt", "svg"]
-        },
-        choices: {
-          type: "ARRAY",
-          minItems: 4,
-          maxItems: 4,
-          items: {
-            type: "OBJECT",
-            properties: {
-              label: { type: "STRING", enum: ["A", "B", "C", "D"] },
-              text: { type: "STRING" }
-            },
-            propertyOrdering: ["label", "text"]
-          }
-        },
-        correctAnswer: { type: "STRING", enum: ["A", "B", "C", "D"] },
-        explanation: { type: "STRING" },
-        tags: {
-          type: "ARRAY",
-          items: { type: "STRING" }
-        }
-      },
-      propertyOrdering: [
-        "id",
-        "section",
-        "subsection",
-        "difficulty",
-        "questionText",
-        "passage",
-        "diagram",
-        "choices",
-        "correctAnswer",
-        "explanation",
-        "tags"
-      ]
-    }
-  };
-}
-
-async function requestGemini(
-  input: BatchGenerationInput,
-  useSchema: boolean,
-  model: string
-): Promise<{ questions: GeneratedQuestionPayload[] | null; rateLimited?: boolean }> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return { questions: null };
-  }
-
-  const cooldownUntil = rateLimitCooldowns.get(model) ?? 0;
-  if (cooldownUntil > Date.now()) {
-    console.warn(`Skipping Gemini request for ${model} during cooldown window.`);
-    return { questions: null, rateLimited: true };
-  }
-
-  for (let attempt = 0; attempt <= GEMINI_RETRY_DELAYS_MS.length; attempt += 1) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: buildPrompt(input) }]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.9,
-          responseMimeType: "application/json",
-          ...(useSchema ? { responseSchema: geminiSchema() } : {})
-        }
-      })
-    });
-
-    if (!response.ok) {
-      const shouldRetry = response.status === 503 && attempt < GEMINI_RETRY_DELAYS_MS.length;
-      console.error(`Gemini request failed for ${model}`, response.status, response.statusText, shouldRetry ? `(retry ${attempt + 1})` : "");
-
-      if (shouldRetry) {
-        await sleep(GEMINI_RETRY_DELAYS_MS[attempt]);
-        continue;
-      }
-
-      if (response.status === 429) {
-        rateLimitCooldowns.set(model, Date.now() + GEMINI_RATE_LIMIT_COOLDOWN_MS);
-      }
-
-      return { questions: null, rateLimited: response.status === 429 };
-    }
-
-    const payload = await response.json();
-    const raw = payload.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || null;
-    if (!raw) {
-      console.error("Gemini response missing text content", payload);
-      return { questions: null };
-    }
-
+  try {
+    let parsed: unknown;
     try {
-      const parsed = JSON.parse(extractJsonArray(raw)) as GeneratedQuestionPayload[];
-      return {
-        questions: parsed.map((question) => ({
-          ...question,
-          requestedDifficulty: input.difficulty
-        }))
-      };
-    } catch (error) {
-      console.error("Gemini JSON parse failed", error, raw);
-      return { questions: null };
+      parsed = JSON.parse(raw);
+    } catch {
+      parsed = JSON.parse(extractJsonArray(raw));
     }
-  }
-
-  return { questions: null };
-}
-
-async function generateWithGemini(input: BatchGenerationInput): Promise<GeneratedQuestionPayload[] | null> {
-  const modelsToTry = Array.from(new Set([GEMINI_MODEL, GEMINI_FALLBACK_MODEL].filter(Boolean)));
-
-  for (const model of modelsToTry) {
-    const firstAttempt = await requestGemini(input, true, model);
-    if (firstAttempt.questions?.length) {
-      return firstAttempt.questions;
-    }
-
-    if (firstAttempt.rateLimited) {
-      continue;
-    }
-
-    const secondAttempt = await requestGemini(input, false, model);
-    if (secondAttempt.questions?.length) {
-      return secondAttempt.questions;
-    }
-  }
-
-  return null;
-}
-
-async function generateWithOpenAI(input: BatchGenerationInput): Promise<GeneratedQuestionPayload[] | null> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return null;
-
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + apiKey
-    },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      input: buildPrompt(input),
-      text: {
-        format: {
-          type: "json_schema",
-          name: "sat_math_question_batch",
-          schema: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: { type: "string" },
-                section: { type: "string", enum: ["math"] },
-                subsection: { type: "string" },
-                difficulty: { type: "string", enum: ["easy", "medium", "hard"] },
-                questionText: { type: "string" },
-                passage: { type: ["string", "null"] },
-                diagram: {
-                  anyOf: [
-                    { type: "null" },
-                    {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        alt: { type: "string" },
-                        svg: { type: "string" }
-                      },
-                      required: ["alt", "svg"]
-                    }
-                  ]
-                },
-                choices: {
-                  type: "array",
-                  minItems: 4,
-                  maxItems: 4,
-                  items: {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      label: { type: "string", enum: ["A", "B", "C", "D"] },
-                      text: { type: "string" }
-                    },
-                    required: ["label", "text"]
-                  }
-                },
-                correctAnswer: { type: "string", enum: ["A", "B", "C", "D"] },
-                explanation: { type: "string" },
-                tags: { type: "array", items: { type: "string" } }
-              },
-              required: [
-                "id",
-                "section",
-                "subsection",
-                "difficulty",
-                "questionText",
-                "passage",
-                "diagram",
-                "choices",
-                "correctAnswer",
-                "explanation",
-                "tags"
-              ]
-            }
-          }
-        }
-      }
-    })
-  });
-
-  if (!response.ok) {
+    const list = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray((parsed as { questions?: unknown[] })?.questions)
+        ? (parsed as { questions: unknown[] }).questions
+        : null;
+    const single = !list && parsed && typeof parsed === "object" && "questionText" in (parsed as object) ? [parsed] : null;
+    const finalList = list?.length ? list : single;
+    if (!finalList?.length) return null;
+    return (finalList as GeneratedQuestionPayload[]).map((question) => ({ ...question, requestedDifficulty: input.difficulty }));
+  } catch (error) {
+    console.error("Ollama question JSON parse failed", error, raw.slice(0, 400));
     return null;
   }
-
-  const payload = await response.json();
-  const raw = payload.output?.[0]?.content?.[0]?.text;
-  if (!raw) {
-    return null;
-  }
-
-  const parsed = JSON.parse(raw) as GeneratedQuestionPayload[];
-  return parsed.map((question) => ({
-    ...question,
-    requestedDifficulty: input.difficulty
-  }));
 }
 
 function sanitizeDiagramSvg(svg: string) {
@@ -534,9 +298,7 @@ export async function generateSatQuestionBatch(input: BatchGenerationInput, atte
   for (let attempt = 0; attempt < Math.min(attempts, 1) && accepted.length < input.questionCount; attempt += 1) {
     const neededCount = input.questionCount - accepted.length;
     const generatedBatch =
-      (await generateWithGemini({ ...input, questionCount: neededCount })) ||
-      (await generateWithOpenAI({ ...input, questionCount: neededCount })) ||
-      [];
+      (await generateWithOllama({ ...input, questionCount: neededCount })) || [];
 
     for (const candidate of generatedBatch) {
       const normalized = normalizeGeneratedQuestion(input, candidate);
@@ -584,7 +346,7 @@ export async function generateSatQuestionBatch(input: BatchGenerationInput, atte
 
 export function getGenerationNotes() {
   return {
-    provider: process.env.GEMINI_API_KEY ? "Gemini-first batch generation" : process.env.OPENAI_API_KEY ? "OpenAI fallback batch generation" : "Mock fallback only",
+    provider: `Local Ollama (${OLLAMA_MODEL}) batch generation`,
     validation: "Questions are validated for structure, difficulty fit, uniqueness, and safe diagram SVG before use.",
     fallback: "If live generation or validation fails, SmartStudy falls back to original in-repo mock questions."
   };

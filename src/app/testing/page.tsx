@@ -8,6 +8,8 @@ import { getCurrentUserTotalPoints } from "@/lib/server/user-points";
 const testingCards = [
   {
     href: "/testing/sat",
+    mono: "SAT",
+    tint: "blue",
     title: "SAT Prep",
     copy: "Open the SAT workspace for one-question-at-a-time practice, smooth pacing controls, and duel creation.",
     helper: "Opens the SAT prep section",
@@ -15,6 +17,8 @@ const testingCards = [
   },
   {
     href: "/testing/act",
+    mono: "ACT",
+    tint: "violet",
     title: "ACT Prep",
     copy: "Visit the ACT track for a clean placeholder workspace while the rest of the testing system stays polished and usable.",
     helper: "Opens the ACT section",
@@ -22,13 +26,17 @@ const testingCards = [
   },
   {
     href: "/testing/ap",
+    mono: "AP",
+    tint: "teal",
     title: "AP Prep",
-    copy: "Open the AP track for a clean placeholder page and keep your navigation flow consistent across testing modes.",
-    helper: "Opens the AP section",
+    copy: "The ten hardest AP courses, unit by unit: interactive slides and practice built on the official College Board outlines.",
+    helper: "10 courses · 400+ questions",
     cta: "Open AP Prep"
   },
   {
     href: "/testing/custom",
+    mono: "You",
+    tint: "amber",
     title: "Custom Practice",
     copy: "Build solo-only practice around your own material and use note-based question flows without duel options.",
     helper: "Opens the custom practice section",
@@ -88,51 +96,44 @@ export default async function TestingPage() {
   return (
     <main className="app-shell">
       <Navbar totalPoints={totalPoints} />
-      <section className="panel page-header reveal-card is-visible">
-        <div>
-          <p className="eyebrow">Testing</p>
-          <h1>Choose a testing track, then move into focused practice</h1>
-          <p className="muted-copy">Start here when you want AI-powered questions, timed study sessions, or duel-based competitive prep. The track cards below are your main entry points into the testing system.</p>
-        </div>
+
+      <section className="page-hero">
+        <p className="eyebrow">Testing</p>
+        <h1>Pick your arena.</h1>
+        <p className="page-hero__lede">AI-written questions, honest timers, and duels. Choose a track and jump straight into focused practice.</p>
       </section>
 
-      <section className="panel info-section reveal-card is-visible">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Tracks</p>
-            <h2>Open a testing workspace</h2>
-          </div>
-          <p className="muted-copy">Each card below is a navigation card. Pick the prep track you want, then continue inside that dedicated workspace.</p>
-        </div>
-        <div className="action-card-grid">
-          {testingCards.map((card) => (
-            <Link key={card.href} href={card.href} className="panel action-card reveal-card is-visible">
-              <p className="eyebrow">Clickable Track</p>
+      <section className="arena-grid">
+        {testingCards.map((card) => (
+          <Link key={card.href} href={card.href} className={`arena arena--${card.tint}`}>
+            <span className="arena__mono" aria-hidden="true">{card.mono}</span>
+            <div className="arena__body">
               <h2>{card.title}</h2>
-              <p className="muted-copy">{card.copy}</p>
-              <p className="action-card__helper">{card.helper}</p>
-              <span className="primary-button action-card__cta">{card.cta} <ArrowRight size={16} /></span>
-            </Link>
-          ))}
-        </div>
+              <p>{card.copy}</p>
+            </div>
+            <span className="arena__go" aria-hidden="true"><ArrowRight size={20} /></span>
+          </Link>
+        ))}
       </section>
 
-      <section className="story-grid testing-story-grid">
+      <section className="rail" aria-label="Why it helps">
         {testingFeatures.map((feature) => {
           const Icon = feature.icon;
           return (
-            <RevealSection key={feature.title} className="panel story-card">
-              <p className="eyebrow">Why it helps</p>
-              <h2><Icon size={18} /> {feature.title}</h2>
-              <p className="muted-copy">{feature.copy}</p>
+            <RevealSection key={feature.title} className="rail__item">
+              <span className="tile__icon"><Icon size={18} /></span>
+              <h3>{feature.title}</h3>
+              <p>{feature.copy}</p>
             </RevealSection>
           );
         })}
       </section>
 
-      <section className="panel faq-panel reveal-card is-visible">
-        <p className="eyebrow">FAQ</p>
-        <h2>Common questions about SmartStudy Testing</h2>
+      <section className="faq2">
+        <div className="faq2__intro">
+          <p className="eyebrow">FAQ</p>
+          <h2>Questions, answered.</h2>
+        </div>
         <div className="faq-list">
           {faqItems.map((item) => (
             <details key={item.question} className="faq-item">

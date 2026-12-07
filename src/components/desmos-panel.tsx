@@ -114,7 +114,7 @@ export function DesmosPanel({
 
   if (mode === "fixed") {
     return (
-      <aside className="panel desmos-panel reveal-card is-visible" aria-label="Calculator">
+      <aside className="pane desmos-panel" aria-label="Calculator">
         <div className="desmos-panel__minimal-bar">
           <button type="button" className="icon-button desmos-icon-button" onClick={onOpenPopup} title="Pop out calculator" aria-label="Pop out calculator">
             <MoveDiagonal2 size={16} />

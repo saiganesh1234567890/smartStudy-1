@@ -1,3 +1,4 @@
+import { ollamaComplete, OLLAMA_MODEL } from "@/lib/ai/ollama";
 import { randomUUID } from "crypto";
 
 import { generateCustomQuestionsFromNotes } from "@/lib/custom-practice";
@@ -49,8 +50,6 @@ export interface GeneratedNotesResponse {
   provider: string;
 }
 
-const NOTES_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const NOTES_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash";
 
 function parseJson<T>(raw: string): T | null {
   const trimmed = raw.trim();
@@ -153,38 +152,8 @@ function buildNotesPrompt(input: {
   ].join("\n");
 }
 
-async function callGemini(prompt: string, model: string) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return null;
-  }
-
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: prompt }]
-        }
-      ],
-      generationConfig: {
-        temperature: 0.75,
-        responseMimeType: "application/json"
-      }
-    })
-  });
-
-  if (!response.ok) {
-    console.error("Gemini notes request failed", model, response.status, response.statusText);
-    return null;
-  }
-
-  const payload = await response.json();
-  return payload.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || null;
+async function callOllama(prompt: string) {
+  return ollamaComplete(prompt, { temperature: 0.7, json: true, timeoutMs: 240_000 });
 }
 
 function fallbackNotes(source: string): GeneratedNotesPayload {
@@ -253,10 +222,10 @@ export async function generateNotesArtifacts(input: {
   questionCount?: number;
 }): Promise<GeneratedNotesResponse> {
   const prompt = buildNotesPrompt(input);
-  const models = Array.from(new Set([NOTES_MODEL, NOTES_FALLBACK_MODEL].filter(Boolean)));
+  const model = OLLAMA_MODEL;
 
-  for (const model of models) {
-    const raw = await callGemini(prompt, model);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const raw = await callOllama(prompt);
     if (!raw) {
       continue;
     }
@@ -264,7 +233,7 @@ export async function generateNotesArtifacts(input: {
     if (input.mode === "notes") {
       const parsed = parseJson<GeneratedNotesPayload>(raw);
       if (parsed?.title && parsed?.sections?.length) {
-        return { mode: input.mode, notes: parsed, provider: `Gemini (${model})` };
+        return { mode: input.mode, notes: parsed, provider: `Ollama (${model})` };
       }
     }
 
@@ -277,7 +246,7 @@ export async function generateNotesArtifacts(input: {
             ...parsed,
             cards: parsed.cards.map((card) => ({ ...card, id: card.id || randomUUID() }))
           },
-          provider: `Gemini (${model})`
+          provider: `Ollama (${model})`
         };
       }
     }
@@ -285,7 +254,7 @@ export async function generateNotesArtifacts(input: {
     if (input.mode === "video") {
       const parsed = parseJson<GeneratedVideoNotesPayload>(raw);
       if (parsed?.sections?.length) {
-        return { mode: input.mode, video: parsed, provider: `Gemini (${model})` };
+        return { mode: input.mode, video: parsed, provider: `Ollama (${model})` };
       }
     }
 
@@ -301,7 +270,7 @@ export async function generateNotesArtifacts(input: {
             diagram: null,
             requestedDifficulty: input.difficulty ?? question.difficulty
           })),
-          provider: `Gemini (${model})`
+          provider: `Ollama (${model})`
         };
       }
     }

@@ -202,7 +202,7 @@ export function QuestionCard({
   };
 
   return (
-    <section className="panel question-card reveal-card is-visible">
+    <section className="pane question-card">
       <div className="question-card__meta">
         <div>
           <span className="question-progress">Question {questionIndex + 1} / {totalQuestions}</span>
