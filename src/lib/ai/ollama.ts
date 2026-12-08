@@ -134,7 +134,8 @@ export async function* ollamaChatStream(messages: OllamaMessage[], options: Olla
   });
 
   if (!response.ok || !response.body) {
-    throw new Error(`AI backend responded with ${response.status}`);
+    const detail = await response.text().catch(() => "");
+    throw new Error(`AI backend responded with ${response.status}: ${detail.slice(0, 300)}`);
   }
 
   const reader = response.body.getReader();
