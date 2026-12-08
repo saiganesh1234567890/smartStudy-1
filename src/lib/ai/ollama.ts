@@ -13,7 +13,17 @@ export const OLLAMA_HOST = (process.env.OLLAMA_HOST || "http://localhost:11434")
 const OLLAMA_DEFAULT_MODEL = process.env.OLLAMA_MODEL || "qwen3.5:4b";
 
 function gatewayToken() {
-  return process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || "";
+  if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY;
+  // On Vercel Functions the OIDC token arrives per request as a header, not as an env var.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { headers } = require("next/headers") as typeof import("next/headers");
+    const fromHeader = headers().get("x-vercel-oidc-token");
+    if (fromHeader) return fromHeader;
+  } catch {
+    // not inside a request (build time, scripts)
+  }
+  return process.env.VERCEL_OIDC_TOKEN || "";
 }
 
 function useGateway() {
@@ -21,7 +31,7 @@ function useGateway() {
 }
 
 /** Model id currently in use (for logs). */
-export const OLLAMA_MODEL = useGateway() ? GATEWAY_MODEL : OLLAMA_DEFAULT_MODEL;
+export const OLLAMA_MODEL = process.env.OLLAMA_HOST ? OLLAMA_DEFAULT_MODEL : GATEWAY_MODEL;
 
 export interface OllamaMessage {
   role: "system" | "user" | "assistant";
